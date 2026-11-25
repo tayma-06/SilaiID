@@ -10,6 +10,24 @@ No application ID, API password, recipient approval list or callback configurati
 
 See [the field-by-field setup guide and unsent support draft](APPLINK_SETUP.md). This integration is ready for configured testing, not declared live or production-ready.
 
+## AppQuest readiness snapshot (re-checked 25 November 2026)
+
+The official AppQuest 2.0 page requires at least one working Applink API, an 8-page English proposal, a GitHub link and a demo video of at most 2 minutes; submission closes 30 November 2026 at 11:59 PM BST. Finalists must use live APIs and be production-ready by 16 December 2026. Teams have 2-4 members. The deployed URL is optional but encouraged. Official SMS, authentication, provisioning and OTP documentation still matches the contract implemented here: credentials travel in the JSON body, requests must originate from a provisioned IP, `S1000` is gateway acceptance, and successful OTP verification activates a subscription.
+
+Current submission status: the website, backend, consented request creation, persisted status, guarded send control and mocked tests are ready. **No live Applink API transaction is verified**, so the demo must be labeled as mocked/simulated Applink behavior until a real provisioned transaction succeeds. AppLink application approval, an allowlisted backend egress IP, an approved sender, a whitelisted consenting test number, tariff/charged-party confirmation, callback ingress and explicit cost approval remain external prerequisites.
+
+Exact remaining steps for one live test:
+
+1. Send the unsent Team Lead support email in [APPLINK_SETUP.md](APPLINK_SETUP.md); request SMS-only provisioning, sandbox/test access, the accepted Allowed Host Address(es) format, a small test quota, approved sender, delivery reports, callback source IPs and optional inbound keyword/shortcode.
+2. Confirm non-subscription transactional SMS, tariff, charged party, test allowance and the exact consenting recipient/network. Do not select Subscription, CaaS or USSD for this milestone.
+3. Obtain the application ID and API key from the approved portal/registered email. Never place them in this repository, frontend or chat.
+4. Provision the actual backend public egress IP in the portal and whitelist the exact E.164 test phone. Configure `APPLINK_APPLICATION_ID`, `APPLINK_PASSWORD`, `APPLINK_ALLOWED_RECIPIENTS`, optional `APPLINK_SOURCE_ADDRESS`, callback token/IPs and optional inbound settings privately on the backend only.
+5. Stand up a trusted HTTPS ingress for `POST /api/v1/applink/sms/report` and, if provisioned, `/api/v1/applink/sms/receive`; it must inject the callback token after allowlisting AppLink's source IPs. Start Uvicorn with `--no-proxy-headers`.
+6. Record approval of the exact recipient, preview, message count, provider/destination, tariff and charged party. Only then set `APPLINK_SMS_ENABLED=true` and restart the backend.
+7. Create the request in the UI, approve the exact preview, click send once, and record gateway status/request/message IDs, provider code, matched delivery receipt and actual handset receipt separately. Reconcile any `unknown` result before any new attempt; disable sending again after the test.
+
+Keep phone verification disabled: the official OTP reference states that a successful verification activates a subscription. Do not claim mocked SMS, DNS/TLS reachability or local request creation as a live integration.
+
 ## Existing simulation and new workflow
 
 The legacy `/designs/{id}/share` endpoint only writes a `notification` record with `Simulated — no SMS sent`. It remains unchanged and is collapsed under an explicit simulation label in the UI. It cannot become a real send by changing environment variables.
@@ -86,6 +104,8 @@ All paths below are under `/api/v1`:
 
 Open http://127.0.0.1:3000, register/sign in, approve measurements and confirm a design. Its review/export screen contains **Send a tailoring request**. Enter a consenting test tailor number, approve sharing and create the request. Inspect the preview. The send button stays disabled in the current environment. Refresh retrieves persisted status; gateway status and tailor response are shown separately. Reopen the saved design to retrieve prior requests.
 
+For an AppQuest-safe demo recording, use a dummy/test phone that is not a real subscriber, show the disabled send control and `/sms/status` reason, refresh the persisted `awaiting_approval` request after a backend restart, then show the PDF download. Narrate explicitly that this is a consent/preview workflow with mocked tests and that no SMS was sent. Do not present this as a live Applink transaction.
+
 Before a live test, record approval of the exact recipient, preview, message count, provider/destination, tariff and charged party. Configure credentials privately on the provisioned sending server. Only then enable SMS, restart the backend, approve the preview and click send once. Record gateway IDs, provider code, matched delivery receipt, and actual handset receipt separately. If inbound is provisioned, send the reply from that phone and verify persisted status after restart. On timeout/unknown, reconcile with AppLink before any new send. Disable sending again after the approved test.
 
 ## Commands and verification
@@ -113,5 +133,6 @@ The backend and SMS UI tests use mock providers/transports and isolated test rec
 - TypeScript and Next production build passed.
 - After restarting the final backend, the new unsent request was read via a separate SQLite connection and authenticated frontend proxy; the successful real AI job and PDF remained retrievable. No SMS send endpoint was invoked in this live local test.
 - No browser surface is connected: this is jsdom/HTTP verification, not visual native browser acceptance. Application remains available at http://127.0.0.1:3000.
+- **Re-verified 25 November 2026:** 27 backend tests, 3 mocked SMS UI tests (the opt-in real-workflow test was skipped because the local AI services were intentionally not started), TypeScript and production build passed again. The DNS/TLS-only readiness check passed. No SMS, OTP, subscription, charging, Qwen or try-on inference was invoked.
 
 [Sanitized execution evidence](applink-verification.json). Live gateway acceptance, carrier delivery and a real handset reply remain blocked by provisioning, credentials, callback infrastructure and explicit approval of the specific test/cost.

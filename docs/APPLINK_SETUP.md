@@ -62,7 +62,7 @@ The following is a draft only. **It has not been sent.** Send from the Team Lead
 >
 > Please help us provision an SMS-only API application. Can you confirm the accepted format for Allowed Host Address(es), whether a temporary local public IP or a hosting provider's outbound CIDR ranges can be used, and how to obtain sandbox/test access while approval is pending?
 >
-> We need one consenting test recipient, an approved sender, delivery reports, and optionally inbound replies with a shortcode/keyword. Please confirm the tariff, charged party, non-subscription transactional SMS availability, and any test allowance. We do not approve subscription activation or subscriber billing yet.
+> We need one consenting test recipient, an approved sender, delivery reports, and optionally inbound replies with a shortcode/keyword. Please confirm the tariff, charged party, non-subscription transactional SMS availability, and any test allowance. We do not approve subscription activation or subscriber billing yet. AppQuest requires a working Applink API in a short demo video and production readiness with live APIs by 16 December, so please advise the fastest sanctioned sandbox/test route.
 >
 > Please confirm whether a hosted subdomain is acceptable, which individual/student-team profile and bank/identity fields are mandatory, and the required callback source-IP/authentication arrangement and retry behavior. We would appreciate the AppQuest approval fast-track.
 >
