@@ -109,3 +109,9 @@ silaiD is the wider fashion, beauty, styling, wardrobe and tailoring platform. S
 ## Real inference verification
 
 Real RTX 5050 GPU inference and the React/API/review/save/PDF workflow passed. Backend: 12 tests; live React integration: 1 test; TypeScript and production build passed. The ten-image evaluation exposed limited accuracy, so suggestions require correction and approval. See [execution evidence, licensing and exact commands](docs/REAL_INFERENCE_REPORT.md). Native browser visual acceptance remains outstanding because no browser surface was available.
+
+## Applink SMS integration
+
+The review screen now creates consented tailoring requests, previews the exact SMS, and separates gateway acceptance, delivery receipts and optional tailor responses. Live sending is disabled by default and restricted to explicitly approved recipients. The original simulator remains labeled and cannot send real messages. Phone-verification interfaces stay disabled because the documented AppLink OTP flow activates subscriptions.
+
+See [setup, allowed host IPs and the unsent support draft](docs/APPLINK_SETUP.md) and [implementation, configuration and live-test requirements](docs/APPLINK_INTEGRATION.md). No real SMS/API transaction is claimed: application credentials, provisioning and explicit test approval are still required. DNS/TLS reachability was checked without an API call. Regression results after integration: 27 backend tests, 3 mocked SMS UI tests and 1 opt-in real garment AI/UI/API/PDF test passed, plus TypeScript and production build. Do not push, enable billing, or send a real message without explicit approval.

@@ -3,7 +3,7 @@
  * There are no mocked model results or mocked API responses in this test.
  */
 import {afterEach,expect,test,vi} from 'vitest';
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {File as NodeFile} from 'node:buffer';
 import {resolve} from 'node:path';
@@ -85,10 +85,21 @@ test.skipIf(process.env.RUN_REAL_VISION_TESTS!=='1')('real image -> model sugges
  const pdf=await pdfs[0];expect(new TextDecoder().decode(pdf.slice(0,4))).toBe('%PDF');
  saved=(await api('/designs')).find((d:any)=>d.id===saved.id);
  expect(saved.versions[0].neckline).toBe(saved.neckline);expect(saved.versions[0].measurements.bust).toBe(90);
+ // Real local request creation is safe; no SMS send endpoint is invoked.
+ const smsStatus=await api('/sms/status');expect(smsStatus.can_send).toBe(false);
+ const sms=within(screen.getByRole('region',{name:'Tailoring SMS request'}));
+ fireEvent.change(sms.getByLabelText('Tailor phone number'),{target:{value:'+8801912345678'}});
+ fireEvent.click(sms.getByLabelText(/I approve sharing this confirmed/));
+ fireEvent.click(sms.getByRole('button',{name:'Create tailoring request (no SMS yet)'}));
+ await sms.findByText('SMS: awaiting_approval',{},{timeout:30000});
+ expect((sms.getByRole('button',{name:'Send approved Applink SMS'}) as HTMLButtonElement).disabled).toBe(true);
+ const tailoringRequest=(await api('/tailoring-requests')).find((r:any)=>r.design_id===saved.id);
+ expect(tailoringRequest.status).toBe('awaiting_approval');expect(tailoringRequest.provider_message_id).toBeUndefined();
  await mkdir(resolve(root,'tmp'),{recursive:true});
  await writeFile(resolve(root,'tmp/real-ui-card.pdf'),pdf);
  await writeFile(resolve(root,'tmp/real-ui-evidence.json'),JSON.stringify({test:'Live React/jsdom integration, not visual browser verification',email,design_id:saved.id,
    inspiration_id:saved.inspiration_id,job_id:job.id,model:job.model,provider:job.provider,real_inference:true,
-   raw_prediction:job.attributes,corrected_neckline:saved.neckline,review_id:saved.analysis_review_id,confirmed_version:saved.versions[0].version,pdf_bytes:pdf.length},null,2));
+   raw_prediction:job.attributes,corrected_neckline:saved.neckline,review_id:saved.analysis_review_id,confirmed_version:saved.versions[0].version,pdf_bytes:pdf.length,
+   tailoring_request:{id:tailoringRequest.id,status:tailoringRequest.status,sms_sent:false}},null,2));
  await api('/session/logout','POST');
 },360000);

@@ -1,0 +1,27 @@
+{
+  "backend_tests_passed": 27,
+  "frontend_mock_sms_tests_passed": 3,
+  "frontend_real_garment_workflow_passed": true,
+  "typescript": "passed",
+  "production_build": "passed",
+  "sms_mock_tests_are_not_live_evidence": true,
+  "live_applink_transaction_verified": false,
+  "sms_sent": false,
+  "otp_or_subscription_called": false,
+  "local_request_creation_verified": true,
+  "request_id": "330322a758632db36c5feb15",
+  "request_status": "awaiting_approval",
+  "separate_sqlite_connection_verified": true,
+  "retrieved_through_frontend_after_backend_restart": true,
+  "real_ai_job_retrieved_after_restart": true,
+  "pdf_retrieved_after_restart": true,
+  "network": {
+    "dns": true,
+    "tls": true,
+    "protocol": "TLSv1.2",
+    "destination_addresses": [
+      "182.160.99.188",
+      "64:ff9b::b6a0:63bc"
+    ]
+  }
+}

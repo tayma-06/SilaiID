@@ -18,6 +18,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from sqlmodel import SQLModel, Session, create_engine, select, Field as SQLField
 from .vision import get_vision_provider
 from .vision_api import install_vision_routes
+from .tailoring_api import install_tailoring_routes
 
 ROOT = Path(__file__).resolve().parents[1]
 engine = create_engine(os.getenv('DATABASE_URL', f'sqlite:///{ROOT / "silaiid.db"}'), connect_args={'check_same_thread': False} if not os.getenv('DATABASE_URL', '').startswith('postgres') else {})
@@ -235,6 +236,7 @@ def share(id: str, body: Share, owner: Owner):
 def notifications(owner: Owner): return listing(owner,'notification')
 
 install_vision_routes(app, Owner, get, put, listing, UPLOADS)
+install_tailoring_routes(app, Owner, get, put, listing, engine, Record)
 
 # A process restart cannot resume an in-memory BackgroundTask. Preserve the audit record
 # and make interrupted requests retryable instead of leaving an endless spinner.
