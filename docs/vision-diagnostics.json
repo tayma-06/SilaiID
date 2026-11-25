@@ -1,0 +1,44 @@
+{
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "executable": "D:\\GitHubProjects\\SilaiID\\backend\\.venv\\Scripts\\python.exe",
+  "os": "Windows-11-10.0.26200-SP0",
+  "packages": {
+    "torch": null,
+    "torchvision": null,
+    "transformers": null,
+    "accelerate": null,
+    "bitsandbytes": null,
+    "fastapi": "0.165.0",
+    "httpx": "0.28.1",
+    "sqlmodel": "0.0.50",
+    "pillow": "13.0.0"
+  },
+  "torch": {
+    "installed": false,
+    "cuda_build": null,
+    "cuda_available": false
+  },
+  "gpu": {
+    "exit_code": 0,
+    "stdout": "NVIDIA GeForce RTX 5050 Laptop GPU, 8151 MiB, 7910 MiB, 595.95",
+    "stderr": ""
+  },
+  "nvidia_smi": {
+    "exit_code": 0,
+    "stdout": "Wed Nov 25 16:33:48 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 595.95                 Driver Version: 595.95         CUDA Version: 13.2     |\n+-----------------------------------------+------------------------+----------------------+\n| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 5050 ...  WDDM  |   00000000:01:00.0 Off |                  N/A |\n| N/A   37C    P4              7W /   60W |       0MiB /   8151MiB |      0%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n\n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|  No running processes found                                                             |\n+-----------------------------------------------------------------------------------------+",
+    "stderr": ""
+  },
+  "llama_runtime": {
+    "version": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "version: 1.0.0-dev (build 12719, commit 22b99122e)\nbuilt with Clang 22.1.8 for Windows x86_64"
+    },
+    "devices": {
+      "exit_code": 0,
+      "stdout": "Available devices:\n  Vulkan0: AMD Radeon 780M Graphics (8093 MiB, 7688 MiB free)\n  Vulkan1: NVIDIA GeForce RTX 5050 Laptop GPU (7910 MiB, 7142 MiB free)",
+      "stderr": ""
+    }
+  },
+  "initial_failure_cause": "No torch/transformers runtime was installed and no complete weight shards existed. Installation/download never finished; there was no attempted model load, CUDA kernel failure, or out-of-memory failure to diagnose in the original attempt."
+}

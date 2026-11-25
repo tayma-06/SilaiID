@@ -1,0 +1,40 @@
+{
+  "created": "2026-11-25T14:59:19.532305+00:00",
+  "model": "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF:Q4_K_M",
+  "provider": "local-server",
+  "labels_sha256": "dc0232828bc13349c68fce552fbf501f927a0e80d98205b7127798c022c1df31",
+  "real_inference": true,
+  "images": 10,
+  "valid_outputs": 10,
+  "metrics": {
+    "garment_category": {
+      "correct": 5,
+      "total": 10
+    },
+    "neckline": {
+      "correct": 3,
+      "total": 10
+    },
+    "sleeve_length": {
+      "correct": 4,
+      "total": 10
+    },
+    "silhouette": {
+      "correct": 5,
+      "total": 10
+    },
+    "kurti_kameez_equivalent": {
+      "correct": 7,
+      "total": 10
+    }
+  },
+  "total_seconds": 59.141,
+  "limitations": [
+    "Convenience sample, not representative of Bangladesh clothing or production use.",
+    "Assistant visual labels; no independent human adjudication.",
+    "Nine photographs and one line illustration; two related photo-shoot images.",
+    "Some category/neckline/silhouette labels are subjective; per-image notes retained.",
+    "Schema-constrained generation controls output format, not visual correctness.",
+    "Failures count as wrong in exact-match metrics. No training or prompt tuning on these labels."
+  ]
+}

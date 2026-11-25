@@ -1,0 +1,80 @@
+{
+  "provider": "local-server",
+  "model": "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF:Q4_K_M",
+  "real_inference": true,
+  "device": "Vulkan1 / NVIDIA RTX 5050 (see verified launch log)",
+  "image_sha256": "ef89f512a18c60b1bda3b01931b10da916494d35880cc958748d9f0d56502f50",
+  "elapsed_seconds": 67.781,
+  "attributes": {
+    "garment_category": "kurti",
+    "silhouette": "a_line",
+    "neckline": "round",
+    "sleeve_length": "three_quarter",
+    "sleeve_style": "straight",
+    "visible_pattern": "solid",
+    "main_colors": [
+      {
+        "name": "Red",
+        "hex": "#FF0000"
+      }
+    ],
+    "decoration": [
+      "embroidery",
+      "plain"
+    ],
+    "uncertain_fields": [
+      {
+        "field": "neckline",
+        "reason": "The neckline is not clearly visible, making it difficult to determine the exact type."
+      },
+      {
+        "field": "sleeve_length",
+        "reason": "The sleeve length is not clearly visible, making it difficult to determine the exact length."
+      },
+      {
+        "field": "sleeve_style",
+        "reason": "The sleeve style is not clearly visible, making it difficult to determine the exact style."
+      },
+      {
+        "field": "visible_pattern",
+        "reason": "The visible pattern is not clearly visible, making it difficult to determine the exact pattern."
+      },
+      {
+        "field": "main_colors",
+        "reason": "The main colors are not clearly visible, making it difficult to determine the exact colors."
+      },
+      {
+        "field": "decoration",
+        "reason": "The decoration is not clearly visible, making it difficult to determine the exact type."
+      }
+    ]
+  },
+  "error": null,
+  "raw_model_output": "{\n  \"garment_category\": \"kurti\",\n  \"silhouette\": \"a_line\",\n  \"neckline\": \"round\",\n  \"sleeve_length\": \"three_quarter\",\n  \"sleeve_style\": \"straight\",\n  \"visible_pattern\": \"solid\",\n  \"main_colors\": [\n    {\n      \"name\": \"Red\",\n      \"hex\": \"#FF0000\"\n    }\n  ],\n  \"decoration\": [\n    \"embroidery\",\n    \"plain\"\n  ],\n  \"uncertain_fields\": [\n    {\n      \"field\": \"neckline\",\n      \"reason\": \"The neckline is not clearly visible, making it difficult to determine the exact type.\"\n    },\n    {\n      \"field\": \"sleeve_length\",\n      \"reason\": \"The sleeve length is not clearly visible, making it difficult to determine the exact length.\"\n    },\n    {\n      \"field\": \"sleeve_style\",\n      \"reason\": \"The sleeve style is not clearly visible, making it difficult to determine the exact style.\"\n    },\n    {\n      \"field\": \"visible_pattern\",\n      \"reason\": \"The visible pattern is not clearly visible, making it difficult to determine the exact pattern.\"\n    },\n    {\n      \"field\": \"main_colors\",\n      \"reason\": \"The main colors are not clearly visible, making it difficult to determine the exact colors.\"\n    },\n    {\n      \"field\": \"decoration\",\n      \"reason\": \"The decoration is not clearly visible, making it difficult to determine the exact type.\"\n    }\n  ]\n}",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 1175,
+    "prompt_ms": 62528.131,
+    "prompt_per_token_ms": 53.215430638297875,
+    "prompt_per_second": 18.79154200211102,
+    "predicted_n": 325,
+    "predicted_ms": 4532.862,
+    "predicted_per_token_ms": 13.990314814814814,
+    "predicted_per_second": 71.4780198470635
+  },
+  "usage": {
+    "completion_tokens": 325,
+    "prompt_tokens": 1175,
+    "total_tokens": 1500,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "resource_usage": {
+    "gpu_sample_count": 76,
+    "gpu_peak_used_mib": 3184,
+    "gpu_peak_utilization_percent": 100,
+    "note": "nvidia-smi whole-device observations, including the loaded model and any other GPU processes; not per-request exclusive allocation."
+  },
+  "note": "Single-image execution check, not a validated garment accuracy benchmark."
+}

@@ -9,3 +9,4 @@ backend/uploads/
 tmp/
 *.tsbuildinfo
 backend/models/
+data/evaluation/images/

@@ -1,0 +1,22 @@
+{
+  "annotation_method": "Assistant manual visual review of the downloaded images, before model inference; not independently human-validated ground truth.",
+  "protocol": "Ten convenience-sampled openly licensed images. Nine photographs and one line illustration. Evaluate the main top garment. No training or tuning on these labels. Keep raw strict-category accuracy; separately report kurti/kameez-equivalent accuracy because names overlap in regional use.",
+  "definitions": {
+    "garment_category": "Use kurti for the women's kurta/tunic examples whose source descriptions use kurti/kurta. Men's kurtas map to other because the current schema has no kurta class. kameez is a plausible regional synonym but is a strict-category mismatch.",
+    "neckline": "Band/stand collars are collar; a V-shaped opening is v_neck; keyhole/slit combinations are other. Hidden boundaries are not_visible.",
+    "sleeve_length": "Sleeveless has no sleeve; three_quarter ends between elbow and wrist; full ends near wrist. Occluded sleeve boundaries are not_visible.",
+    "silhouette": "a_line visibly widens from waist to hem; straight has approximately parallel lower side seams. Do not infer a hidden hem from a torso crop."
+  },
+  "images": [
+    {"id":"commons-01","garment_category":"kurti","neckline":"round","sleeve_length":"sleeveless","silhouette":"a_line","note":"Mild flare; straight versus A-line boundary is subjective."},
+    {"id":"commons-02","garment_category":"kurti","neckline":"collar","sleeve_length":"sleeveless","silhouette":"straight","note":"Stand collar around a slit/placket; related photo shoot to commons-01."},
+    {"id":"commons-03","garment_category":"kurti","neckline":"round","sleeve_length":"sleeveless","silhouette":"a_line","note":"Flat garment photographed at an angle; perspective affects silhouette."},
+    {"id":"commons-04","garment_category":"other","neckline":"collar","sleeve_length":"full","silhouette":"straight","note":"Men's kurta; schema lacks a dedicated kurta category."},
+    {"id":"commons-05","garment_category":"other","neckline":"collar","sleeve_length":"full","silhouette":"straight","note":"Men's kurta on mannequin; full sleeve length estimated from garment proportions."},
+    {"id":"commons-06","garment_category":"kurti","neckline":"other","sleeve_length":"full","silhouette":"a_line","note":"Keyhole/slit opening; scarf partially obscures upper neckline."},
+    {"id":"commons-07","garment_category":"kurti","neckline":"v_neck","sleeve_length":"not_visible","silhouette":"not_visible","note":"Scarf obscures sleeves and hem is outside crop. Small visible neckline edge forms a V."},
+    {"id":"commons-08","garment_category":"kurti","neckline":"collar","sleeve_length":"three_quarter","silhouette":"not_visible","note":"Smoke-test image: band collar and sleeve cuffs visible; lower hem cropped."},
+    {"id":"commons-09","garment_category":"kurti","neckline":"v_neck","sleeve_length":"three_quarter","silhouette":"a_line","note":"Round-to-V notched opening; narrow taxonomy is an approximation."},
+    {"id":"commons-10","garment_category":"other","neckline":"round","sleeve_length":"full","silhouette":"straight","note":"CC0 line illustration of men's kurta, not a photograph; report this separately."}
+  ]
+}

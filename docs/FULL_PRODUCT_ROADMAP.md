@@ -59,7 +59,7 @@ Observed using Windows CIM and `nvidia-smi`:
 - About 95.6 GB free on D: before optional AI downloads.
 - torch, transformers, accelerate and qwen-vl-utils absent at baseline. Existing web/backend dependencies already installed.
 
-The selected local experiment is CUDA PyTorch + 4-bit NF4 Qwen, bounded image resolution, one model instance and serialized inference. Hardware presence alone does not prove inference or model accuracy; actual run evidence is recorded separately in `GARMENT_AI.md`.
+The completed local experiment uses Qwen2.5-VL-3B Q4_K_M GGUF with its matching Q8_0 vision projector, llama.cpp b12719 and Vulkan1 (RTX 5050). PyTorch downloads remained incomplete and are not required by this route. Actual GPU inference, a ten-image evaluation and a live React/API/PDF workflow are recorded in `REAL_INFERENCE_REPORT.md`; prediction accuracy and native browser visual acceptance remain limited.
 
 ## Milestones
 

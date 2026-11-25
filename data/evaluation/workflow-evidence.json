@@ -1,0 +1,70 @@
+{
+  "test": "Live React/jsdom integration, not visual browser verification",
+  "design_id": "4ebc8c0a4faa1bb426f5c5b8",
+  "inspiration_id": "0de0692fffe9be900a19103f",
+  "job_id": "b67af6a464aa0c3ebc919d9b",
+  "model": "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF:Q4_K_M",
+  "provider": "local-server",
+  "real_inference": true,
+  "raw_prediction": {
+    "garment_category": "kurti",
+    "silhouette": "straight",
+    "neckline": "round",
+    "sleeve_length": "three_quarter",
+    "sleeve_style": "straight",
+    "visible_pattern": "solid",
+    "main_colors": [
+      {
+        "name": "Red",
+        "hex": "#FF0000"
+      }
+    ],
+    "decoration": [
+      "embroidery",
+      "plain"
+    ],
+    "uncertain_fields": [
+      {
+        "field": "neckline",
+        "reason": "The neckline is not clearly visible, making it difficult to determine the exact type."
+      },
+      {
+        "field": "sleeve_length",
+        "reason": "The sleeve length is not clearly visible, making it difficult to determine the exact length."
+      },
+      {
+        "field": "sleeve_style",
+        "reason": "The sleeve style is not clearly visible, making it difficult to determine the exact style."
+      },
+      {
+        "field": "visible_pattern",
+        "reason": "The visible pattern is not clearly visible, making it difficult to determine the exact pattern."
+      },
+      {
+        "field": "main_colors",
+        "reason": "The main colors are not clearly visible, making it difficult to determine the exact colors."
+      },
+      {
+        "field": "decoration",
+        "reason": "The decoration is not clearly visible, making it difficult to determine the exact type."
+      }
+    ]
+  },
+  "corrected_neckline": "Square",
+  "review_id": "eac3c627a3e7e083d96982ec",
+  "confirmed_version": 1,
+  "pdf_bytes": 2697,
+  "persistence": {
+    "backend_restarted": true,
+    "sqlite_records_verified": {
+      "design_id": "design",
+      "job_id": "ai_job",
+      "review_id": "analysis_review"
+    },
+    "frontend_proxy_retrieval": true,
+    "predictions_preserved": true,
+    "correction_persisted": true,
+    "pdf_retrievable_after_restart": true,
+    "pdf_bytes": 2697
+  }
+}

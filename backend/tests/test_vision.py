@@ -14,6 +14,25 @@ from app.main import app, engine, Record, get
 from app.vision import (GarmentAttributes, LocalQwenVisionProvider, ManualVisionProvider,
     ProviderStatus, RemoteQwenVisionProvider, VisionInvalidOutput, get_vision_provider, parse_attributes)
 
+def test_local_gpu_server_stays_loopback_and_uses_image(monkeypatch,tmp_path):
+    from app.vision import LocalLlamaVisionProvider
+    calls=[]
+    def handler(request):
+        calls.append(str(request.url))
+        if request.method=='GET':return httpx.Response(200,json={'status':'ok'})
+        body=json.loads(request.content)
+        assert body['response_format']['json_schema']['schema']['properties']['neckline']
+        assert body['messages'][0]['content'][1]['image_url']['url']=='data:image/jpeg;base64,cGljdHVyZQ=='
+        return httpx.Response(200,json={'choices':[{'message':{'content':json.dumps(ATTRIBUTES)}}]})
+    p=LocalLlamaVisionProvider(transport=httpx.MockTransport(handler))
+    assert p.status().available and not p.status().external
+    image=tmp_path/'image.jpg';image.write_bytes(b'picture')
+    assert p.analyze(image).neckline=='round'
+    assert json.loads(p.trace()['raw_output'])==ATTRIBUTES
+    assert all(url.startswith('http://127.0.0.1:8010/') for url in calls)
+    monkeypatch.setenv('VISION_LOCAL_URL','http://external.example.test/v1/chat/completions')
+    assert not LocalLlamaVisionProvider().status().available
+
 ATTRIBUTES = dict(garment_category='kameez',silhouette='a_line',neckline='round',sleeve_length='three_quarter',
     sleeve_style='straight',visible_pattern='floral',main_colors=[{'name':'sage','hex':'#a6b7a5'}],
     decoration=['print'],uncertain_fields=[{'field':'silhouette','reason':'Hem is cropped.'}])

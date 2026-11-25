@@ -6,14 +6,21 @@ A Bangladesh-first tailoring MVP based on the supplied development handbook. Tur
 
 Requires Node.js 20.9+ and Python 3.11+. Dependencies are installed in this checkout.
 
-Terminal 1:
+Terminal 1 (local AI; completed model downloads are reused):
 
 ```powershell
-cd backend
-.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+& .\backend\scripts\start_local_vision.ps1
 ```
 
 Terminal 2:
+
+```powershell
+cd backend
+$env:VISION_PROVIDER='local-server'
+.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Terminal 3:
 
 ```powershell
 cd frontend
@@ -80,11 +87,14 @@ cd backend
 cd ../frontend
 npm run typecheck
 npm run build
+# With the API, frontend and local AI server running:
+$env:RUN_REAL_VISION_TESTS='1'
+npm run test:real
 ```
 
 ## Deliberate limits
 
-This is a local functional MVP, not the entire long-term roadmap. Garment analysis now has a real local Qwen inference adapter, an explicitly configured remote GPU adapter, and **manual fallback**. Runtime packages and official weights must be installed for local inference. Remote images are sent only after per-image opt-in for the configured destination. See [Garment AI setup and verification](docs/GARMENT_AI.md) for actual execution evidence and limitations; API test doubles are not evidence of real inference. No model is trained or fine-tuned. SMS is explicitly **simulated**, with no Applink credentials or network calls. Preview geometry is illustrative; it does not simulate physical fit. The PDF uses ReportLab's standard Latin fonts; Bangla shaping and full Unicode output need a tested font/rendering pipeline before Bangla PDFs are supported. The profile UI does not infer measurements from photographs.
+This is a local functional MVP, not the entire long-term roadmap. Garment analysis now has a real local Qwen inference adapter, an explicitly configured remote GPU adapter, and **manual fallback**. The verified local route uses llama.cpp Vulkan with completed, SHA-256-verified GGUF model/projector files in this checkout; it does not require PyTorch. Remote images are sent only after per-image opt-in for the configured destination. See [Garment AI setup and verification](docs/GARMENT_AI.md) for actual execution evidence and limitations; API test doubles are not evidence of real inference. No model is trained or fine-tuned. SMS is explicitly **simulated**, with no Applink credentials or network calls. Preview geometry is illustrative; it does not simulate physical fit. The PDF uses ReportLab's standard Latin fonts; Bangla shaping and full Unicode output need a tested font/rendering pipeline before Bangla PDFs are supported. The profile UI does not infer measurements from photographs.
 
 Production work still includes email verification/recovery, rate limits, stronger server-side sessions/cookies, account deletion and export, object-storage lifecycle management, migrations, provider integration, observability, and deployment. Do not expose this development server publicly. Google Fonts is optional; system font fallbacks work without it.
 
@@ -95,3 +105,7 @@ Production work still includes email verification/recovery, rate limits, stronge
 ## Full product scope and garment AI
 
 silaiD is the wider fashion, beauty, styling, wardrobe and tailoring platform. SilaiID is its measurement/fitting identity. [Repository audit and full product roadmap](docs/FULL_PRODUCT_ROADMAP.md) records what exists, what is simulated, hardware, database design and the five milestones. Milestone 1 extends the original app without replacing users, SQLite data, saved designs or tailoring cards. Later studios are planned, not decorative or simulated AI features.
+
+## Real inference verification
+
+Real RTX 5050 GPU inference and the React/API/review/save/PDF workflow passed. Backend: 12 tests; live React integration: 1 test; TypeScript and production build passed. The ten-image evaluation exposed limited accuracy, so suggestions require correction and approval. See [execution evidence, licensing and exact commands](docs/REAL_INFERENCE_REPORT.md). Native browser visual acceptance remains outstanding because no browser surface was available.

@@ -10,7 +10,11 @@ The upload endpoint never invokes AI or sends images externally. Local inference
 
 The upload screen shows the original image, provider status, explicit Analyze action, progress/errors, all required editable garment fields, approximate color names/swatches, decoration, and uncertainty. **Use reviewed suggestions** persists a separate approved review before applying supported fields to the existing editor. A later **Save draft** persists the design's review reference. Unknown/unsupported values are shown in review and do not overwrite manual editor defaults; users must check those editor choices. Fabric and measurements are not inferred. All visible suggestions must still be checked before tailoring.
 
-## Local setup — Windows PowerShell
+## Working local setup — Windows PowerShell
+
+Use the verified Vulkan runtime and exact three-terminal commands in [REAL_INFERENCE_REPORT.md](REAL_INFERENCE_REPORT.md#run-locally). Set `VISION_PROVIDER=local-server`. This route loads the completed GGUF model and matching vision projector on Vulkan1; it does not need PyTorch.
+
+## Alternative PyTorch setup (not verified here)
 
 Run from `D:\GitHubProjects\SilaiID`. Existing non-AI dependencies remain in `backend/requirements.txt`. Local inference is optional and uses no paid provider.
 
@@ -89,23 +93,10 @@ Actual local-inference experiment and current results are recorded below after e
 
 ## Observed execution result — 25 November 2026
 
-- Baseline: 4 tests passed before code changes.
-- Extended regression/API suite: **11 passed**. These include the four original tests and seven new analysis tests. There is one upstream Starlette/httpx deprecation warning.
-- Frontend production build and TypeScript checks: passed with the analysis/review component and existing screens.
-- Live HTTP through the frontend proxy: provider status, existing authenticated measurements/designs/private image and historical PDF verified. A missing local runtime correctly returns 503 and keeps manual editing available. Original SQLite records were retained; the services were restarted on ports 8000 and 3000.
-- **Real Qwen inference has not run.** Local status reports missing `torch`, `transformers`, `accelerate`, and `bitsandbytes`; official model weights are incomplete. Hardware is present, but hardware detection is not inference evidence.
-- Attempted the official CUDA 12.8 PyTorch wheel and Hugging Face weight downloads. Metadata/small files downloaded; full multi-GB transfers stalled at zero bytes. Bounded byte-range probes succeeded and partial resumable transfers were attempted, but runtime/weight installation is not complete. No paid service or remote GPU endpoint was provisioned, and no private photo was sent to an external AI provider.
-- Diagnostic transfers were stopped rather than left consuming bandwidth indefinitely. Partial files remain only in ignored local model/temporary directories; they are not deployed, committed, or treated as a ready model. The normal installation commands above are still required to complete the runtime.
-- The target is **Qwen/Qwen2.5-VL-3B-Instruct**, local 4-bit NF4. Its generation path is implemented, but CUDA/bitsandbytes/model compatibility and real garment prediction quality remain **unverified** until installation finishes and `evaluate_vision.py` is executed.
+Real Qwen inference now **has run**, using llama.cpp b12719 Vulkan on the RTX 5050 rather than the incomplete PyTorch installation. Both GGUF files passed SHA-256 verification without redownloading. The local-server provider uses the existing VisionProvider abstraction, validates schema-constrained output and rejects non-loopback destinations.
 
-To produce actual evidence after setup:
+See [the complete execution report](REAL_INFERENCE_REPORT.md) for raw smoke evidence, GPU/timing measurements, licensing restrictions, the successful real React/API/PDF workflow and remaining limitations. Backend tests: 12 passed. TypeScript and production build passed. Opt-in live frontend integration: 1 passed. The generated PDF was rendered and visually inspected; native frontend visual inspection remains blocked by the absence of a connected browser.
 
-```powershell
-cd D:\GitHubProjects\SilaiID
-$env:VISION_PROVIDER='local'
-$env:VISION_DEVICE='cuda'
-$env:VISION_QUANTIZATION='4bit'
-backend/.venv/Scripts/python backend/scripts/evaluate_vision.py PATH_TO_YOUR_GARMENT_PHOTO.jpg --output tmp/real-vision-evaluation.json
-```
+The [ten-image evaluation](../data/evaluation/REPORT.md) produced ten valid outputs, but exact accuracies were only 50% category, 30% neckline, 40% sleeve length and 50% silhouette. Do not treat schema validation as visual accuracy. These are assistant visual labels, not independently adjudicated human ground truth. No training or tuning was performed.
 
-This command fails honestly if the runtime/weights are unavailable. Only a successful real run writes `real_inference:true`; no fixture result or API mock is used. A single image is an execution check, not an accuracy evaluation. Use consented/lawfully obtained garment photographs and a separate annotated set for a meaningful held-out benchmark.
+The earlier unsuccessful download phase is historical: PyTorch and the original safetensors remain incomplete, but are no longer required for the working local-server route. No CUDA build compatibility failure was observed. Private records and partial downloads were preserved; no external AI provider was used.

@@ -3,8 +3,9 @@ import base64
 import importlib.util
 import json
 import os
+import time
 from pathlib import Path
-from threading import Lock
+from threading import Lock, local
 from typing import Literal, Protocol
 from urllib.parse import urlparse
 
@@ -91,6 +92,7 @@ class LocalQwenVisionProvider:
         self._lock = Lock()
         self._model = None
         self._processor = None
+        self._trace = local()
 
     def status(self):
         required = ['torch', 'transformers', 'accelerate'] + (['bitsandbytes'] if self.quantization == '4bit' else [])
@@ -115,6 +117,7 @@ class LocalQwenVisionProvider:
             return False
 
     def analyze(self, image):
+        self._trace.value = {}
         status = self.status()
         if not status.available:
             raise VisionUnavailable(status.reason)
@@ -140,16 +143,22 @@ class LocalQwenVisionProvider:
             messages = [{'role':'user','content':[{'type':'image'}, {'type':'text','text':PROMPT}]}]
             prompt = self._processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
             inputs = self._processor(text=[prompt], images=[picture], return_tensors='pt', padding=True).to(self.device)
+            started = time.monotonic()
             with torch.inference_mode():
                 generated = self._model.generate(**inputs, max_new_tokens=768, do_sample=False)
             output = self._processor.batch_decode(generated[:, inputs.input_ids.shape[1]:], skip_special_tokens=True,
                                                   clean_up_tokenization_spaces=False)[0]
+            self._trace.value = dict(raw_output=output, device=self.device, generation_seconds=round(time.monotonic()-started,3))
             return parse_attributes(output)
+
+    def trace(self):
+        return getattr(self._trace, 'value', {})
 
 class RemoteQwenVisionProvider:
     """An explicitly configured OpenAI-compatible GPU server, not a default paid API."""
     def __init__(self, transport=None):
         self.transport = transport
+        self._trace = local()
         self.url = os.getenv('VISION_REMOTE_URL', '')
         self.token = os.getenv('VISION_REMOTE_TOKEN', '')
         self.model = os.getenv('VISION_REMOTE_MODEL', MODEL_ID)
@@ -163,32 +172,83 @@ class RemoteQwenVisionProvider:
                               reason=None if valid else 'Configure VISION_REMOTE_URL as an HTTPS chat/completions endpoint (HTTP allowed only on localhost).')
 
     def analyze(self, image):
+        self._trace.value = {}
         if not self.status().available:
             raise VisionUnavailable(self.status().reason)
         encoded = base64.b64encode(image.read_bytes()).decode('ascii')
         payload = {'model':self.model, 'temperature':0, 'max_tokens':768, 'messages':[{'role':'user','content':[
             {'type':'text','text':PROMPT}, {'type':'image_url','image_url':{'url':'data:image/jpeg;base64,'+encoded}}]}]}
+        self.prepare_payload(payload)
         headers = {'Authorization':'Bearer '+self.token} if self.token else {}
         # Never inherit proxy credentials or follow a redirect with a private image.
-        with httpx.Client(timeout=httpx.Timeout(180,connect=10), trust_env=False, follow_redirects=False, transport=self.transport) as client:
+        started = time.monotonic()
+        with httpx.Client(timeout=httpx.Timeout(300,connect=10), trust_env=False, follow_redirects=False, transport=self.transport) as client:
             response = client.post(self.url, json=payload, headers=headers)
             response.raise_for_status()
             try:
-                content = response.json()['choices'][0]['message']['content']
+                body = response.json()
+                content = body['choices'][0]['message']['content']
                 if not isinstance(content, str): raise ValueError()
             except (KeyError, IndexError, TypeError, ValueError) as exc:
                 raise VisionInvalidOutput('The remote server returned an unsupported response.') from exc
+        self._trace.value = dict(raw_output=content, generation_seconds=round(time.monotonic()-started,3),
+                                timings=body.get('timings'), usage=body.get('usage'),
+                                device='loopback GPU server (device selected in launch script)' if isinstance(self,LocalLlamaVisionProvider) else 'configured remote server')
         return parse_attributes(content)
+
+    def prepare_payload(self, payload):
+        pass
+
+    def trace(self):
+        return getattr(self._trace, 'value', {})
+
+class LocalLlamaVisionProvider(RemoteQwenVisionProvider):
+    """Local GPU server adapter: no PyTorch and no off-machine image transfer.
+
+    The separately launched, pinned llama.cpp runtime loads GGUF weights and its
+    matching vision projector on the selected Vulkan/CUDA GPU. Never auto-starts
+    or downloads binaries from an image request.
+    """
+    def __init__(self, transport=None):
+        super().__init__(transport)
+        self.url = os.getenv('VISION_LOCAL_URL', 'http://127.0.0.1:8010/v1/chat/completions')
+        self.model = 'ggml-org/Qwen2.5-VL-3B-Instruct-GGUF:Q4_K_M'
+        self.token = ''
+
+    def status(self):
+        parsed = urlparse(self.url)
+        valid = (parsed.scheme=='http' and parsed.hostname in ['127.0.0.1','::1','localhost']
+                 and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment
+                 and parsed.path=='/v1/chat/completions')
+        reason = None
+        if not valid:
+            reason = 'VISION_LOCAL_URL must be a loopback-only HTTP /v1/chat/completions endpoint.'
+        else:
+            try:
+                with httpx.Client(timeout=2, trust_env=False, follow_redirects=False, transport=self.transport) as client:
+                    response=client.get(f'{parsed.scheme}://{parsed.netloc}/health')
+                    response.raise_for_status()
+                    if response.json().get('status')!='ok': raise ValueError()
+            except (httpx.HTTPError,ValueError,TypeError):
+                reason = 'The local Qwen GPU server is not ready. Start backend/scripts/start_local_vision.ps1; manual editing remains available.'
+        return ProviderStatus(provider='local-server', model=self.model, available=reason is None, external=False, reason=reason)
+
+    def prepare_payload(self,payload):
+        payload['response_format']={'type':'json_schema','json_schema':{'name':'garment_attributes','strict':True,'schema':GarmentAttributes.model_json_schema()}}
+        # The full image still reaches the vision projector; the bounded runtime
+        # image-token limit controls memory, not fabricated output.
+        payload['cache_prompt']=False
 
 _provider = None
 _provider_key = None
 
 def get_vision_provider() -> VisionProvider:
     global _provider, _provider_key
-    key = tuple(os.getenv(k, '') for k in ['VISION_PROVIDER','VISION_MODEL_DIR','VISION_DEVICE','VISION_QUANTIZATION','VISION_REMOTE_URL','VISION_REMOTE_TOKEN','VISION_REMOTE_MODEL'])
+    key = tuple(os.getenv(k, '') for k in ['VISION_PROVIDER','VISION_MODEL_DIR','VISION_DEVICE','VISION_QUANTIZATION','VISION_REMOTE_URL','VISION_REMOTE_TOKEN','VISION_REMOTE_MODEL','VISION_LOCAL_URL'])
     if _provider is None or key != _provider_key:
         mode = os.getenv('VISION_PROVIDER', 'local')
         if mode == 'local': _provider = LocalQwenVisionProvider()
+        elif mode == 'local-server': _provider = LocalLlamaVisionProvider()
         elif mode == 'remote': _provider = RemoteQwenVisionProvider()
         else: _provider = ManualVisionProvider()
         _provider_key = key
