@@ -1,0 +1,137 @@
+"""Contract/integration tests use explicit test doubles, never claim model accuracy."""
+import io
+import json
+import secrets
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+from pydantic import ValidationError
+from sqlmodel import Session
+
+from app.main import app, engine, Record, get
+from app.vision import (GarmentAttributes, LocalQwenVisionProvider, ManualVisionProvider,
+    ProviderStatus, RemoteQwenVisionProvider, VisionInvalidOutput, get_vision_provider, parse_attributes)
+
+ATTRIBUTES = dict(garment_category='kameez',silhouette='a_line',neckline='round',sleeve_length='three_quarter',
+    sleeve_style='straight',visible_pattern='floral',main_colors=[{'name':'sage','hex':'#a6b7a5'}],
+    decoration=['print'],uncertain_fields=[{'field':'silhouette','reason':'Hem is cropped.'}])
+
+class TestProvider:
+    __test__ = False
+    def __init__(self, external=False, fail=False):
+        self.external=external; self.fail=fail; self.calls=0
+    def status(self):
+        return ProviderStatus(provider='test-double',model='test-model-not-real-inference',available=True,external=self.external,
+                              destination='https://gpu.example.test' if self.external else None)
+    def analyze(self,image):
+        self.calls+=1
+        assert image.read_bytes().startswith(b'\xff\xd8')
+        if self.fail: raise VisionInvalidOutput('Invalid model JSON; continue manually.')
+        return GarmentAttributes.model_validate(ATTRIBUTES)
+
+@pytest.fixture
+def context():
+    with TestClient(app) as client:
+        email=secrets.token_hex(6)+'@example.test'
+        token=client.post('/api/v1/auth/register',json={'email':email,'password':'test-password'}).json()['token']
+        headers={'Authorization':'Bearer '+token}
+        image=io.BytesIO();Image.new('RGB',(80,80),'green').save(image,'PNG')
+        r=client.post('/api/v1/inspirations',files={'file':('test.png',image.getvalue(),'image/png')},headers=headers)
+        yield client,headers,r.json()['id'],email
+    app.dependency_overrides.clear()
+
+def test_output_schema_and_no_fabric_or_measurements():
+    assert parse_attributes(json.dumps(ATTRIBUTES)).neckline=='round'
+    assert parse_attributes('```json\n'+json.dumps(ATTRIBUTES)+'\n```').main_colors[0].hex=='#a6b7a5'
+    for text in ['garment is round', '{}',json.dumps(dict(ATTRIBUTES,measurements={'bust':90})),json.dumps(dict(ATTRIBUTES,neckline='guess'))]:
+        with pytest.raises(VisionInvalidOutput): parse_attributes(text)
+    with pytest.raises(ValidationError): GarmentAttributes.model_validate(dict(ATTRIBUTES,main_colors=[{'name':'bad','hex':'red'}]))
+    unknown={k:'unknown' for k in ['garment_category','silhouette','neckline','sleeve_length','sleeve_style','visible_pattern']}
+    assert GarmentAttributes.model_validate(dict(unknown,main_colors=[],decoration=['unknown'],uncertain_fields=[]))
+
+def test_local_missing_weights_is_honest(monkeypatch,tmp_path):
+    monkeypatch.setenv('VISION_MODEL_DIR',str(tmp_path))
+    assert not LocalQwenVisionProvider().status().available
+    assert not ManualVisionProvider().status().available
+
+def test_analysis_review_persists_without_changing_design(context):
+    client,h,image_id,email=context
+    provider=TestProvider();app.dependency_overrides[get_vision_provider]=lambda:provider
+    assert client.get('/api/v1/vision/status').status_code==401
+    r=client.post(f'/api/v1/inspirations/{image_id}/analyze',json={},headers=h)
+    assert r.status_code==202 and r.json()['status']=='queued'
+    job_id=r.json()['id']
+    job=client.get('/api/v1/vision/jobs/'+job_id,headers=h).json()
+    assert job['status']=='succeeded' and job['attributes']==ATTRIBUTES and provider.calls==1
+    assert client.get(f'/api/v1/inspirations/{image_id}/analysis',headers=h).json()['id']==job_id
+    assert client.get('/api/v1/designs',headers=h).json()==[]
+    review_path=f'/api/v1/inspirations/{image_id}/analyses/{job_id}/review'
+    assert client.post(review_path,json={'attributes':ATTRIBUTES,'approved':False},headers=h).status_code==422
+    corrected=dict(ATTRIBUTES,neckline='v_neck')
+    review=client.post(review_path,json={'attributes':corrected,'approved':True},headers=h).json()
+    design=client.post('/api/v1/designs',json={'name':'Reviewed design','neckline':'V-neck','sleeve_style':'Bell','decoration':['lace'],'inspiration_id':image_id,'analysis_review_id':review['id']},headers=h)
+    assert design.status_code==200
+    assert design.json()['sleeve_style']=='Bell' and design.json()['decoration']==['lace']
+    # Reopen an actual DB session: output and review are durable, not frontend/in-memory state.
+    with Session(engine) as s:
+        stored=s.get(Record,review['id']);assert stored.owner==email
+        assert json.loads(stored.payload)['attributes']['neckline']=='v_neck'
+        assert json.loads(s.get(Record,job_id).payload)['attributes']['neckline']=='round'
+    assert client.post('/api/v1/designs',json={'name':'Wrong photo','analysis_review_id':review['id']},headers=h).status_code==422
+    other=client.post('/api/v1/auth/register',json={'email':secrets.token_hex(8)+'@example.test','password':'test-password'}).json()
+    oh={'Authorization':'Bearer '+other['token']}
+    assert client.get('/api/v1/vision/jobs/'+job_id,headers=oh).status_code==404
+    assert client.post(f'/api/v1/inspirations/{image_id}/analyze',json={},headers=oh).status_code==404
+    assert client.post(review_path,json={'attributes':corrected,'approved':True},headers=oh).status_code==404
+    assert client.post('/api/v1/designs',json={'name':'Stolen review','inspiration_id':image_id,'analysis_review_id':review['id']},headers=oh).status_code==404
+
+def test_remote_consent_is_per_destination(context):
+    client,h,image_id,_=context;provider=TestProvider(external=True)
+    app.dependency_overrides[get_vision_provider]=lambda:provider
+    url=f'/api/v1/inspirations/{image_id}/analyze'
+    for body in [{},{'external_opt_in':True},{'external_opt_in':True,'consent_destination':'https://wrong.example.test'}]:
+        assert client.post(url,json=body,headers=h).status_code==403
+    assert provider.calls==0
+    assert client.post(url,json={'external_opt_in':'true'},headers=h).status_code==422
+    r=client.post(url,json={'external_opt_in':True,'consent_destination':'https://gpu.example.test'},headers=h)
+    assert r.status_code==202 and provider.calls==1
+    assert client.get('/api/v1/vision/jobs/'+r.json()['id'],headers=h).json()['external_opt_in'] is True
+
+def test_failure_and_manual_fallback_preserve_image(context):
+    client,h,image_id,_=context
+    app.dependency_overrides[get_vision_provider]=lambda:ManualVisionProvider()
+    url=f'/api/v1/inspirations/{image_id}/analyze'
+    assert client.post(url,json={},headers=h).status_code==503
+    provider=TestProvider(fail=True);app.dependency_overrides[get_vision_provider]=lambda:provider
+    job=client.post(url,json={},headers=h).json()
+    assert client.get('/api/v1/vision/jobs/'+job['id'],headers=h).json()['status']=='failed'
+    assert client.get(f'/api/v1/inspirations/{image_id}/image',headers=h).status_code==200
+    assert client.post('/api/v1/designs',json={'name':'Manual fallback','inspiration_id':image_id},headers=h).status_code==200
+
+def test_remote_adapter_transmits_actual_image_and_validates(monkeypatch,tmp_path):
+    monkeypatch.setenv('VISION_REMOTE_URL','https://gpu.example.test/v1/chat/completions')
+    image=tmp_path/'image.jpg';image.write_bytes(b'real-test-image-bytes')
+    seen=[]
+    def handler(request):
+        body=json.loads(request.content);seen.append(body)
+        assert body['messages'][0]['content'][1]['image_url']['url'].endswith('cmVhbC10ZXN0LWltYWdlLWJ5dGVz')
+        assert body['temperature']==0
+        return httpx.Response(200,json={'choices':[{'message':{'content':json.dumps(ATTRIBUTES)}}]})
+    provider=RemoteQwenVisionProvider(transport=httpx.MockTransport(handler))
+    assert provider.status().available and provider.analyze(image).neckline=='round'
+    assert len(seen)==1
+    monkeypatch.setenv('VISION_REMOTE_URL','http://untrusted.example.test/api')
+    assert not RemoteQwenVisionProvider().status().available
+    monkeypatch.setenv('VISION_REMOTE_URL','https://user:secret@gpu.example.test/api')
+    assert not RemoteQwenVisionProvider().status().available
+
+def test_queue_capacity_is_bounded(context):
+    from app.vision_api import slots
+    client,h,image_id,_=context;app.dependency_overrides[get_vision_provider]=lambda:TestProvider()
+    assert slots.acquire(False); assert slots.acquire(False)
+    try:
+        assert client.post(f'/api/v1/inspirations/{image_id}/analyze',json={},headers=h).status_code==429
+    finally:
+        slots.release();slots.release()

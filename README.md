@@ -1,0 +1,97 @@
+# silaiD / SilaiID
+
+A Bangladesh-first tailoring MVP based on the supplied development handbook. Turn garment inspiration into a structured design, apply approved measurements, and download an immutable version of a tailoring specification.
+
+## Run locally (Windows / PowerShell)
+
+Requires Node.js 20.9+ and Python 3.11+. Dependencies are installed in this checkout.
+
+Terminal 1:
+
+```powershell
+cd backend
+.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Terminal 2:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Open http://127.0.0.1:3000. API documentation: http://127.0.0.1:8000/docs.
+
+For a fresh checkout:
+
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
+cd frontend
+npm install
+```
+
+If Windows cannot bootstrap pip in the virtual environment, use the host pip to target it:
+
+```powershell
+python -m pip --python D:\GitHubProjects\SilaiID\backend\.venv\Scripts\python.exe install -r backend/requirements.txt
+```
+
+## Try the workflow
+
+1. Create an account using the top-right avatar.
+2. Open **My SilaiID**, enter your measurements, choose cm or inches, approve, and save.
+3. Create a design. Optionally upload a private JPEG, PNG, or WebP reference. Request garment analysis if the configured provider is available; edit and approve the suggestions before applying them. Manual editing remains available.
+4. Select garment attributes in the studio. The SVG illustration responds to neckline, sleeve length, silhouette, color, and decoration choices.
+5. Review the selections and choose a measurement version. Confirm to create a new design version.
+6. Download the tailoring-card PDF. Previous confirmed versions remain downloadable after edits.
+7. Optionally simulate an SMS notification, then record feedback in **Fit history**.
+
+There is no seeded personal data or default password. Register separate accounts to verify data isolation. Sessions are stored in the current browser tab, expire after seven days, and are revoked on sign-out.
+
+## Implemented
+
+- Responsive Next.js / TypeScript interface with workspace, design library, studio, profile history, and fit feedback.
+- FastAPI APIs with persistent SQLModel records, password hashing using scrypt, opaque hashed session tokens, and ownership checks.
+- Immutable confirmed design and measurement snapshots; cm storage with inches conversion.
+- Validated private image uploads, EXIF orientation normalization, metadata stripping, size and pixel limits.
+- ReportLab PDF output with confirmed garment details, body measurements versus preferred garment dimensions, notes, and a tailor checklist.
+- Consent-required SMS simulation, idempotency key handling, and notification history. No messages are sent.
+- Integration tests for the main workflow, historical snapshots, private uploads, authentication, validation, and SMS simulation.
+
+## Database
+
+SQLite is the zero-configuration local default (`backend/silaiid.db`). For PostgreSQL:
+
+```powershell
+docker compose up -d
+$env:DATABASE_URL='postgresql+psycopg://silaiid:silaiid@localhost:5432/silaiid'
+cd backend
+.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Set environment variables in the process; `.env.example` is documentation and is not auto-loaded. The initial schema is created at startup. Records use a generic owner-scoped JSON envelope for this MVP; dedicated relational tables and Alembic migrations are follow-up work before production.
+
+## Verify
+
+```powershell
+cd backend
+.\.venv\Scripts\python -m pytest -q
+cd ../frontend
+npm run typecheck
+npm run build
+```
+
+## Deliberate limits
+
+This is a local functional MVP, not the entire long-term roadmap. Garment analysis now has a real local Qwen inference adapter, an explicitly configured remote GPU adapter, and **manual fallback**. Runtime packages and official weights must be installed for local inference. Remote images are sent only after per-image opt-in for the configured destination. See [Garment AI setup and verification](docs/GARMENT_AI.md) for actual execution evidence and limitations; API test doubles are not evidence of real inference. No model is trained or fine-tuned. SMS is explicitly **simulated**, with no Applink credentials or network calls. Preview geometry is illustrative; it does not simulate physical fit. The PDF uses ReportLab's standard Latin fonts; Bangla shaping and full Unicode output need a tested font/rendering pipeline before Bangla PDFs are supported. The profile UI does not infer measurements from photographs.
+
+Production work still includes email verification/recovery, rate limits, stronger server-side sessions/cookies, account deletion and export, object-storage lifecycle management, migrations, provider integration, observability, and deployment. Do not expose this development server publicly. Google Fonts is optional; system font fallbacks work without it.
+
+## Data collection
+
+`data/taxonomy.json`, `data/annotations.csv`, and `data/permissions.csv` provide starter structures for a consented garment dataset. They contain no scraped images or personal records. Dataset training, evaluation, proposal, and demo video remain separate research/project deliverables.
+
+## Full product scope and garment AI
+
+silaiD is the wider fashion, beauty, styling, wardrobe and tailoring platform. SilaiID is its measurement/fitting identity. [Repository audit and full product roadmap](docs/FULL_PRODUCT_ROADMAP.md) records what exists, what is simulated, hardware, database design and the five milestones. Milestone 1 extends the original app without replacing users, SQLite data, saved designs or tailoring cards. Later studios are planned, not decorative or simulated AI features.
