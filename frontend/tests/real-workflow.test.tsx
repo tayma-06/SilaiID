@@ -35,7 +35,7 @@ test.skipIf(process.env.RUN_REAL_VISION_TESTS!=='1')('real image -> model sugges
  }});
  Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:()=>{}});
  vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
- const {container}=render(<App/>);
+ const {container,unmount}=render(<App/>);
  fireEvent.click(screen.getByRole('button',{name:'Sign in'}));
  const email=`real-ui-${Date.now()}@example.test`,password='Local-evaluation-only-2026!';
  fireEvent.change(screen.getByLabelText('Your name'),{target:{value:'Real inference verification'}});
@@ -56,6 +56,12 @@ test.skipIf(process.env.RUN_REAL_VISION_TESTS!=='1')('real image -> model sugges
  fireEvent.click(screen.getByLabelText(/I have checked these measurements/));
  fireEvent.click(screen.getByRole('button',{name:'Save measurement version'}));
  await screen.findByText('A new measurement version has been saved.',{},{timeout:30000});
+ fireEvent.change(screen.getByLabelText('Height (cm)'),{target:{value:'165'}});
+ fireEvent.click(screen.getByRole('button',{name:'side view'}));
+ fireEvent.click(screen.getByRole('button',{name:'Save avatar settings'}));
+ await screen.findByText('Avatar settings saved with this measurement snapshot.',{},{timeout:30000});
+ const avatar=(await api('/avatars'))[0];
+ expect(avatar.height_cm).toBe(165);expect(avatar.measurements.bust).toBe(90);expect(avatar.view).toBe('side');
  fireEvent.click(screen.getByRole('button',{name:'Design Studio'}));
  const file=new NodeFile([await readFile(resolve(root,'data/evaluation/images/commons-08.jpg'))],'permitted-red-kurti.jpg',{type:'image/jpeg'});
  fireEvent.change(container.querySelector('input[type=file]')!,{target:{files:[file]}});
@@ -71,10 +77,22 @@ test.skipIf(process.env.RUN_REAL_VISION_TESTS!=='1')('real image -> model sugges
  expect(screen.getByRole('button',{name:corrected==='square'?'Square':'Boat'}).getAttribute('aria-pressed')).toBe('true');
  const designName='REAL UI verification - corrected neckline';
  fireEvent.change(screen.getByLabelText('Design name'),{target:{value:designName}});
+ fireEvent.change(screen.getByLabelText('Closure'),{target:{value:'Side zip'}});
+ fireEvent.change(screen.getByLabelText('Back construction details'),{target:{value:'Back seam; confirm placement'}});
+ fireEvent.change(screen.getByLabelText('Finished bust (cm)'),{target:{value:'98'}});
  fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
  await screen.findByText('Design saved to your collection.',{},{timeout:30000});
  let saved=(await api('/designs')).find((d:any)=>d.name===designName);
  expect(saved.analysis_review_id).toBeTruthy();expect(saved.neckline).toBe(corrected==='square'?'Square':'Boat');
+ expect(saved.construction.closure).toBe('Side zip');expect(saved.finished_dimensions.bust).toBe(98);
+ // Navigation and a complete React remount must preserve an unsaved edit.
+ fireEvent.change(screen.getByLabelText('Closure'),{target:{value:'Side zip, concealed'}});
+ fireEvent.click(screen.getByRole('button',{name:'My SilaiID'}));
+ fireEvent.click(screen.getByRole('button',{name:'Design Studio'}));
+ expect((screen.getByLabelText('Closure') as HTMLTextAreaElement).value).toBe('Side zip, concealed');
+ await waitFor(()=>expect(JSON.parse(sessionStorage.getItem('silai-draft:'+token)!).design.construction.closure).toBe('Side zip, concealed'));
+ unmount();render(<App/>);
+ await waitFor(()=>expect((screen.getByLabelText('Closure') as HTMLTextAreaElement).value).toBe('Side zip, concealed'));
  const job=await api(`/inspirations/${saved.inspiration_id}/analysis`);
  expect(job.status).toBe('succeeded');expect(job.provider).toBe('local-server');expect(job.attributes.neckline).toBe(predictedNeckline);
  fireEvent.click(screen.getByRole('button',{name:'Review my design'}));
@@ -85,6 +103,8 @@ test.skipIf(process.env.RUN_REAL_VISION_TESTS!=='1')('real image -> model sugges
  const pdf=await pdfs[0];expect(new TextDecoder().decode(pdf.slice(0,4))).toBe('%PDF');
  saved=(await api('/designs')).find((d:any)=>d.id===saved.id);
  expect(saved.versions[0].neckline).toBe(saved.neckline);expect(saved.versions[0].measurements.bust).toBe(90);
+ expect(saved.versions[0].construction.closure).toBe('Side zip, concealed');
+ expect(saved.versions[0].finished_dimensions.bust).toBe(98);
  // Real local request creation is safe; no SMS send endpoint is invoked.
  const smsStatus=await api('/sms/status');expect(smsStatus.can_send).toBe(false);
  const sms=within(screen.getByRole('region',{name:'Tailoring SMS request'}));

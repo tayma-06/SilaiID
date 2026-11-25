@@ -1,0 +1,3 @@
+-r requirements.txt
+# Actual PDF inspection in regression tests.
+pymupdf>=1.26,<2

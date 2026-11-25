@@ -1,0 +1,23 @@
+{
+  "person": {
+    "local_processing_permitted": true,
+    "basis": "Public CC-licensed photo: local research/evaluation and permitted modification; not a claim of a model release",
+    "sha256": "5f6b63260243aeea89eeb46fdd76f4932b9ac405fcd553f45e40dab4e4072aff",
+    "source_id": "commons-09",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Indian_woman_wearing_a_kurti.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "author": "NabeelJV"
+  },
+  "garment": {
+    "local_processing_permitted": true,
+    "basis": "Public CC-licensed photo: local research/evaluation and permitted modification; not a claim of a model release",
+    "sha256": "ae508dce1b7ae9afc7358ef8ef53881ad557cdee070e2710077c898bc28fa59c",
+    "source_id": "commons-03",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Black_women%27s_kurta_(top).jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "author": "AmanAgrahari01"
+  },
+  "purpose": "Local non-commercial research/evaluation only; inputs/derivatives remain ignored; retain attribution/share-alike if redistributed."
+}

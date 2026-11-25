@@ -19,6 +19,7 @@ from sqlmodel import SQLModel, Session, create_engine, select, Field as SQLField
 from .vision import get_vision_provider
 from .vision_api import install_vision_routes
 from .tailoring_api import install_tailoring_routes
+from .tailoring_pdf import build_specification
 
 ROOT = Path(__file__).resolve().parents[1]
 engine = create_engine(os.getenv('DATABASE_URL', f'sqlite:///{ROOT / "silaiid.db"}'), connect_args={'check_same_thread': False} if not os.getenv('DATABASE_URL', '').startswith('postgres') else {})
@@ -104,7 +105,7 @@ def logout(owner: Owner, authorization: Annotated[str, Header()]):
 class Measurements(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     unit: Literal['cm', 'in'] = 'cm'
-    fit: Literal['Comfortable', 'Regular', 'Relaxed'] = 'Comfortable'
+    fit: Literal['Fitted', 'Regular', 'Comfortable', 'Loose', 'Relaxed'] = 'Comfortable'
     bust: float = Field(gt=0, le=300)
     waist: float = Field(gt=0, le=300)
     hip: float = Field(gt=0, le=300)
@@ -141,6 +142,41 @@ async def upload(file: UploadFile, owner: Owner):
 @app.get('/api/v1/inspirations/{id}/image')
 def image(id: str, owner: Owner): return Response((UPLOADS/get(owner,'inspiration',id)['key']).read_bytes(), media_type='image/jpeg')
 
+class AvatarSettings(BaseModel):
+    measurement_id: str
+    height_cm: float = Field(gt=0, le=250)
+    view: Literal['front','side','back'] = 'front'
+    base: Literal['neutral','rounded'] = 'neutral'
+
+@app.get('/api/v1/avatars')
+def avatars(owner: Owner):
+    return listing(owner,'avatar')
+
+@app.post('/api/v1/avatars')
+def save_avatar(body: AvatarSettings, owner: Owner):
+    measurements=get(owner,'measurement',body.measurement_id)
+    return put(owner,'avatar',dict(**body.model_dump(),measurements=measurements,
+               visualization='Approximate proportions; estimated side/back shape. Not a fitting guarantee.',
+               created=datetime.now(timezone.utc).isoformat()))
+
+class Construction(BaseModel):
+    front_details: str = Field(default='', max_length=500)
+    back_details: str = Field(default='', max_length=500)
+    closure: str = Field(default='', max_length=120)
+    lining: str = Field(default='', max_length=120)
+    pockets: str = Field(default='', max_length=120)
+    sleeve_finish: str = Field(default='', max_length=120)
+    embellishment_placement: str = Field(default='', max_length=300)
+    garment_length_note: str = Field(default='', max_length=120)
+    unresolved_questions: str = Field(default='', max_length=600)
+
+class FinishedDimensions(BaseModel):
+    bust: float | None = Field(default=None, gt=0, le=300)
+    waist: float | None = Field(default=None, gt=0, le=300)
+    hip: float | None = Field(default=None, gt=0, le=300)
+    sleeve: float | None = Field(default=None, gt=0, le=150)
+    length: float | None = Field(default=None, gt=0, le=250)
+
 class Design(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     garment: Literal['Kameez', 'Kurti'] = 'Kameez'
@@ -155,6 +191,8 @@ class Design(BaseModel):
     notes: str = Field(default='', max_length=2000)
     inspiration_id: str | None = None
     analysis_review_id: str | None = None
+    construction: Construction = Field(default_factory=Construction)
+    finished_dimensions: FinishedDimensions = Field(default_factory=FinishedDimensions)
 
 def validate_design_source(body, owner):
     if body.inspiration_id: get(owner, 'inspiration', body.inspiration_id)
@@ -168,13 +206,13 @@ def designs(owner: Owner): return listing(owner, 'design')
 @app.post('/api/v1/designs')
 def create(body: Design, owner: Owner):
     validate_design_source(body, owner)
-    return put(owner, 'design', dict(**body.model_dump(), status='Draft', versions=[], created=datetime.now(timezone.utc).isoformat()))
+    return put(owner, 'design', dict(**body.model_dump(), status='Draft', versions=[], created=datetime.now(timezone.utc).isoformat(), updated=datetime.now(timezone.utc).isoformat()))
 
 @app.patch('/api/v1/designs/{id}')
 def edit(id: str, body: Design, owner: Owner):
     data = get(owner,'design',id); data.pop('id')
     validate_design_source(body, owner)
-    data.update(body.model_dump(), status='Draft')
+    data.update(body.model_dump(), status='Draft', updated=datetime.now(timezone.utc).isoformat())
     return put(owner, 'design', data, id)
 
 class Confirm(BaseModel):
@@ -192,19 +230,14 @@ def confirm(id: str, body: Confirm, owner: Owner):
 def brief(id: str, owner: Owner, version: int | None = None):
     d=get(owner,'design',id)
     if not d['versions']: raise HTTPException(409, 'Confirm design and measurements first')
-    index = version or len(d['versions'])
+    index = len(d['versions']) if version is None else version
     if index < 1 or index > len(d['versions']): raise HTTPException(404,'Version not found')
-    v=d['versions'][index-1]; m=v['measurements']; buf=io.BytesIO(); styles=getSampleStyleSheet()
-    story=[Paragraph('silaiD / Tailoring card',styles['Title']),Paragraph(f'Reference {id[:8].upper()} · Design v{index} · Measurement v{m["version"]}', styles['Normal']),Spacer(1,24),Paragraph(escape(v['name']),styles['Heading1'])]
-    rows=[['GARMENT DETAILS','CONFIRMED SELECTION']]+[[k.title(),v[k]] for k in ['garment','neckline','sleeves','silhouette','pattern','color','fabric']]
-    rows += [['Sleeve style',v.get('sleeve_style','To confirm')],['Decoration',', '.join(v.get('decoration',[])) or 'To confirm']]
-    measurement_header = len(rows)
-    rows += [['MEASUREMENTS (CM)','BODY / PREFERRED DIMENSION']]+[[k.title(),f'{m[k]} cm'+ (' (preferred garment)' if k in ['sleeve','length'] else ' (body)')] for k in ['bust','waist','hip','shoulder','sleeve','length']]+[['Fit preference',m['fit']]]
-    table=Table([[Paragraph(escape(str(c)),styles['Normal']) for c in row] for row in rows],colWidths=[190,310])
-    table.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#e9eee7')),('BACKGROUND',(0,measurement_header),(-1,measurement_header),colors.HexColor('#e9eee7')),('LINEBELOW',(0,0),(-1,-1),0.4,colors.HexColor('#dddddd')),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]))
-    story += [table,Spacer(1,18),Paragraph('Customer instructions',styles['Heading2']),Paragraph(escape(v['notes'] or 'No additional instructions.'),styles['Normal']),Paragraph('Confirm with your tailor',styles['Heading2']),Paragraph('Fabric, neckline depth, cutting and ease allowances, stitching cost, and delivery date. This card is a specification, not a cutting pattern.',styles['Normal'])]
-    SimpleDocTemplate(buf,topMargin=38,bottomMargin=38).build(story)
-    return Response(buf.getvalue(),media_type='application/pdf',headers={'Content-Disposition':f'attachment; filename="silaiD-{id[:8]}-v{index}.pdf"'})
+    snapshot=d['versions'][index-1]
+    source=None
+    if snapshot.get('inspiration_id'):
+        source=UPLOADS/get(owner,'inspiration',snapshot['inspiration_id'])['key']
+    content=build_specification(id,snapshot,source)
+    return Response(content,media_type='application/pdf',headers={'Content-Disposition':f'attachment; filename="silaiD-{id[:8]}-v{index}.pdf"'})
 
 class Feedback(BaseModel):
     fit: Literal['Just right', 'Too tight', 'Too loose']
