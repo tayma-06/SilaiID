@@ -19,6 +19,11 @@ from sqlmodel import SQLModel, Session, create_engine, select, Field as SQLField
 from .vision import get_vision_provider
 from .vision_api import install_vision_routes
 from .tailoring_api import install_tailoring_routes
+from .beauty_api import install_beauty_routes
+from .color_api import ColorPreference, install_color_routes
+from .tryon_api import install_tryon_routes
+from .complete_look_api import install_complete_look_routes
+from .migrations import upgrade_color_preferences
 from .tailoring_pdf import build_specification
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +38,7 @@ class Record(SQLModel, table=True):
     payload: str
 
 SQLModel.metadata.create_all(engine)
+upgrade_color_preferences(engine)
 app = FastAPI(title='SilaiID API', version='0.1.0')
 
 def put(owner, kind, data, id=None):
@@ -270,14 +276,26 @@ def notifications(owner: Owner): return listing(owner,'notification')
 
 install_vision_routes(app, Owner, get, put, listing, UPLOADS)
 install_tailoring_routes(app, Owner, get, put, listing, engine, Record)
+install_beauty_routes(app, Owner, get, put, listing, engine, Record, UPLOADS)
+install_color_routes(app, Owner, engine)
+install_tryon_routes(app, Owner, get, put, listing, engine, Record, UPLOADS)
+install_complete_look_routes(app, Owner, get, put, listing, engine, Record, UPLOADS)
 
-# A process restart cannot resume an in-memory BackgroundTask. Preserve the audit record
-# and make interrupted requests retryable instead of leaving an endless spinner.
-with Session(engine) as startup_session:
-    for pending_job in startup_session.exec(select(Record).where(Record.kind == 'ai_job')).all():
-        payload = json.loads(pending_job.payload)
-        if payload.get('status') in ['queued','running']:
-            payload.update(status='failed', error='The server restarted during analysis. Please retry.', finished=datetime.now(timezone.utc).isoformat())
-            pending_job.payload = json.dumps(payload)
-            startup_session.add(pending_job)
-    startup_session.commit()
+def recover_interrupted_jobs():
+    """A restarted process cannot resume an in-memory BackgroundTask."""
+    with Session(engine) as startup_session:
+        for pending_job in startup_session.exec(select(Record).where(Record.kind.in_(['ai_job','tryon_job']))).all():
+            payload = json.loads(pending_job.payload)
+            if payload.get('status') in ['queued','running']:
+                message = 'The server restarted during analysis. Please retry.' if pending_job.kind == 'ai_job' else 'The server restarted during try-on. Create a new job to retry.'
+                payload.update(status='failed', error=message, finished=datetime.now(timezone.utc).isoformat(), updated=datetime.now(timezone.utc).isoformat())
+                if pending_job.kind == 'tryon_job':
+                    payload.update(interrupted=True, real_inference=False, phase='failed')
+                    folder=app.state.tryon_jobs.path(payload.get('experiment_id',pending_job.id))
+                    if folder.is_dir():
+                        (folder/'cancel.request').touch()
+                pending_job.payload = json.dumps(payload)
+                startup_session.add(pending_job)
+        startup_session.commit()
+
+recover_interrupted_jobs()

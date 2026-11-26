@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from poc import ROOT, write_json
+from poc import ROOT, write_json, validate_output_image
 from download_runtime import ARTIFACTS, WEIGHTS, SOURCE_REVISION, MODEL_REVISION
 
 
@@ -65,8 +65,8 @@ def infer(folder):
         # Report actual completed diffusion steps without changing sampler math.
         def sampling_progress(iterable, total=None, **kwargs):
             for index, value in enumerate(iterable):
-                write_json(folder / 'progress.json', dict(phase=f'sampling_{index + 1}_of_{total}', progress=30 + int(60 * index / (total or 1))))
                 yield value
+                write_json(folder / 'progress.json', dict(phase=f'completed_sampling_{index + 1}_of_{total}', progress=30 + int(60 * (index+1) / (total or 1))))
         upstream.tqdm = sampling_progress
         write_json(folder / 'progress.json', dict(phase='loading_actual_weights', progress=10))
         load_started = time.monotonic()
@@ -74,6 +74,19 @@ def infer(folder):
         torch.cuda.synchronize();report['load_seconds'] = round(time.monotonic() - load_started, 3)
         report['weights_loaded'] = True
         report['dtype'] = str(pipeline.inference_dtype)
+        # Diagnose numerical failures before PIL can silently cast NaN to black.
+        original_forward = pipeline.tryon_model.forward_for_cfg
+        report['finite_sampling_steps'] = 0
+        def checked_forward(*args, **kwargs):
+            if not torch.isfinite(args[0]).all().item():
+                raise RuntimeError('Non-finite diffusion input at sampling step '+str(report['finite_sampling_steps']+1))
+            prediction=original_forward(*args, **kwargs)
+            for name,value in prediction.items():
+                if not torch.isfinite(value).all().item():
+                    raise RuntimeError('Non-finite model '+name+' at sampling step '+str(report['finite_sampling_steps']+1))
+            report['finite_sampling_steps']+=1
+            return prediction
+        pipeline.tryon_model.forward_for_cfg=checked_forward
         state = json.loads((folder / 'state.json').read_text())
         write_json(folder / 'progress.json', dict(phase='pose_and_parser_preprocessing_cpu', progress=25))
         inference_started = time.monotonic()
@@ -91,6 +104,7 @@ def infer(folder):
             raise RuntimeError('The actual model returned no image.')
         write_json(folder / 'progress.json', dict(phase='saving_generated_image', progress=95))
         result.images[0].save(folder / 'result.partial.png')
+        report['output_channel_stddev']=validate_output_image(folder/'result.partial.png')
         (folder / 'result.partial.png').replace(folder / 'result.png')
         report.update(real_inference=True, output_size=list(result.images[0].size),
                       output_sha256=hashlib.sha256((folder / 'result.png').read_bytes()).hexdigest())

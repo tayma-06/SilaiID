@@ -1,25 +1,25 @@
 # silaiD feature matrix
 
-Repository audit: 25 November 2026, baseline commit `336bd20`. Entire tracked source/config/test/document inventory reviewed; generated dependencies, private SQLite/uploads and downloaded model binaries are runtime artifacts, not additional product modules. Status is for the full required module, including cross-platform scope. An implemented web subset can coexist with a PARTIAL overall module.
+Repository audit: 25 November 2026; B3/B4 continuation update: 26 November 2026. Baseline commit `336bd20`, latest local commit `3f55b5b`, with preserved uncommitted B1/B2/B3/B4 work in the working tree. Entire tracked source/config/test/document inventory reviewed; generated dependencies, private SQLite/uploads and downloaded model binaries are runtime artifacts, not additional product modules. Status is for the full required module, including cross-platform scope. An implemented web subset can coexist with a PARTIAL overall module.
 
 ## Audited implementation
 
-`frontend/app/page.tsx` is one Next.js route with workspace, designs, studio, profile and fit-history views. Existing components provide schematic SVG garments, reviewed Qwen suggestions and guarded tailoring requests. There is no Expo project, React Native dependency, face landmark/beauty renderer, closet, stylist prompt/API, occasion planner, catalogue feed or real try-on runtime in the audited baseline.
+`frontend/app/page.tsx` is one Next.js route with workspace, designs, studio, profile and fit-history views. Existing components provide schematic SVG garments, reviewed Qwen suggestions, guarded tailoring requests, B1 on-device landmark makeup rendering, B2 manual personal-color draping, B3 local research try-on, and B4 linked-record styling boards. There is no Expo project, React Native dependency, closet, stylist prompt/API, occasion planner, catalogue feed or anchored accessory renderer. B3 is loopback research only and B4 is not a generated full-body beauty composite.
 
 `backend/app/main.py` provides authentication, sessions, six-field versioned measurements, private normalized images, design snapshots, PDF generation, feedback and legacy SMS simulation. `vision.py`/`vision_api.py` provide actual local Qwen and persisted jobs/reviews. `applink.py`/`tailoring_api.py` implement guarded real SMS contracts and disabled OTP interfaces; live SMS has not run. `backend/scripts` contains runtime/download/diagnostic/evaluation tooling. `data/evaluation` retains real Qwen evidence and ten-image labels/predictions. `data/annotations.csv`, `permissions.csv` and `taxonomy.json` are templates, not training evidence. `compose.yaml` is optional PostgreSQL, not a tested production migration.
 
-The existing `record(id,owner,kind,payload)` table contains user/session/measurement/inspiration/design/feedback/notification/ai_job/analysis_review/tailoring_request envelopes. Confirmed design versions embed measurement snapshots. No dedicated wardrobe, look, beauty, try-on or catalogue entities exist. All future API/entity names below are **proposals**, not claims of implemented routes/tables.
+The existing `record(id,owner,kind,payload)` table contains user/session/measurement/inspiration/design/feedback/notification/ai_job/analysis_review/tailoring_request/beauty_photo/beauty_look/tryon_photo/tryon_job/complete_look envelopes. Confirmed design versions embed measurement snapshots; `ColorPreference` is an additive table. No dedicated wardrobe, catalogue, anchored accessory or grounded stylist entities exist. Future wardrobe/stylist/occasion/catalogue API and entity names below are **proposals**, not claims of implemented routes/tables.
 
-Latest baseline evidence: 27 backend tests, 3 mocked SMS component tests, 1 real React/jsdom → API → Qwen → PDF test, TypeScript and production build passed. The real test also created an unsent tailoring request and checked persistence after restart. Native frontend visual inspection and native mobile execution were not performed. See [AI report](REAL_INFERENCE_REPORT.md), [SMS report](APPLINK_INTEGRATION.md) and [SMS evidence](applink-verification.json).
+Latest verified evidence: `backend/.venv/Scripts/python -m pytest backend/tests experiments/tryon/test_lifecycle.py -q` = `55 passed, 1 warning`; `npm test` = `19 passed | 1 skipped`; TypeScript and production build passed; opt-in B4 Playwright acceptance = `1 passed`. The B4 browser run captured desktop/mobile screenshots and reported no page errors, external requests or inference requests. Human visual inspection and native mobile execution were not performed. Historical baseline evidence remains 27 backend tests, 3 mocked SMS component tests and 1 real React/jsdom → API → Qwen → PDF test. See [AI report](REAL_INFERENCE_REPORT.md), [SMS report](APPLINK_INTEGRATION.md), [SMS evidence](applink-verification.json), [B3 evidence](B3_TRYON.md) and [B4 evidence](B4_COMPLETE_MY_LOOK.md).
 
 | # | Module | Status | Evidence / missing boundary |
 |---|---|---|---|
 | 1 | SilaiID identity | PARTIAL | Real web measurements/snapshots; full identity and Expo absent |
 | 2 | AI garment recognition | PARTIAL | Real Qwen GPU inference/review; limited accuracy, license and mobile gaps |
 | 3 | Visual customization | PARTIAL | Saved choices + responsive SVG; no garment-pixel edit pipeline |
-| 4 | Real virtual try-on | PARTIAL | Actual local CUDA POC succeeded November 26; quality/license and product integration remain gated |
-| 5 | Lips/blush/eyeshadow | NOT_STARTED | No landmarks, renderer or persisted makeup settings |
-| 6 | Seasonal colors | NOT_STARTED | No draping/analysis; static sage palette is not analysis |
+| 4 | Real virtual try-on | PARTIAL | B3 website integration verified with real local CUDA, consent, comparison, save/reopen/download/cancel/delete; customized garment pixels, quality, commercial licensing and native mobile remain blocked |
+| 5 | Lips/blush/eyeshadow | PARTIAL | Existing B1 web landmark-based overlays and private saved looks preserved; wider image/device acceptance and native mobile remain |
+| 6 | Seasonal colors | PARTIAL | Existing B2 real palette/drape renderer and persisted preferences preserved; face-aligned visual acceptance remains unresolved; no automatic undertone classification claimed |
 | 7 | Foundation exploration | NOT_STARTED | No calibrated workflow or verified shade catalogue |
 | 8 | Glasses/accessories | NOT_STARTED | No anchored overlays or assets |
 | 9 | Digital wardrobe | NOT_STARTED | Design library does not provide clothing inventory |
@@ -29,6 +29,7 @@ Latest baseline evidence: 27 backend tests, 3 mocked SMS component tests, 1 real
 | 13 | Shop/discovery | NOT_STARTED | No sourced product feed, prices or stock |
 | 14 | Applink SMS/approved OTP | BLOCKED | Adapter/tests exist; live provisioning, credentials, ingress and cost approval absent |
 | 15 | Website + Expo | PARTIAL | Working Next/FastAPI; no Expo application |
+| B4 | Complete My Look styling board | PARTIAL | Owner-scoped snapshots, handoffs, CRUD, duplicate and private linked media verified; accessory colors only, no renderer or generated full-body composite |
 
 ## 1. SilaiID measurement and fitting identity — PARTIAL
 
@@ -73,37 +74,37 @@ Latest baseline evidence: 27 backend tests, 3 mocked SMS component tests, 1 real
 
 | Dimension | Required and current behavior |
 |---|---|
-| User journey | Permission/hash-checked person/garment inputs → select category → generate → inspect progress → cancel or view generated result → delete. Implemented in isolated local CLI; no customer product journey yet. |
+| User journey | Saved source garment → private person photo → preview/approve exact hashes → actual local generation → progress/compare → save/reopen/download/delete. B3 research website works; see B3_TRYON.md for evidence and restrictions. |
 | Screens | First an isolated experiment console/preview; Design Studio panel only after successful real inference; then matching Expo screen. |
-| APIs | Proposed `/try-on/status`, `/try-on/jobs`, job status/result/cancel/delete; none exposed in baseline application. |
-| Entities | Proposed TryOnJob, MediaAsset, consent/license references and Look generation reference. |
+| APIs | Implemented `/try-on/status`, `/try-on/garments`, private `/try-on/photos`, `/try-on/jobs`, start/status/input/result/save/cancel/delete. Owner-scoped and generation gated to local research. |
+| Entities | Existing owner-scoped `tryon_photo`/`tryon_job` records with exact hashes, consent/license references and generation provenance; `MediaAsset` and `Look` references remain the target model. |
 | AI/CV | Evaluate FASHN VTON v1.5, DWPose/YOLOX and FASHN human parser; inspect every component license and actual GPU feasibility. |
 | Platforms | Shared backend GPU job; web/mobile private upload, progress, result preview and deletion. No assumption of on-device diffusion. |
 | Dependencies/blockers | Separate CUDA environment now works on RTX 5050; all large checkpoints verified. Actual output has background/sleeve artifacts. Human parser's noncommercial license restricts the full pipeline. More paired quality evaluation, private job API/storage/ownership and product acceptance remain. |
 | Acceptance | Actual weights loaded and inference finishes on permitted pair; measured duration/memory; visually inspect result; no synthetic success; cancellation prevents publishing late outputs; deletion removes media; owner isolation; consistent visualization/no-fit-guarantee labeling; existing app regression. |
 
-## 5. Makeup preview — NOT_STARTED
+## 5. Makeup preview — PARTIAL (existing B1)
 
 | Dimension | Required and current behavior |
 |---|---|
 | User journey | Consent/capture → detect face → independently adjust lips, blush and eyeshadow → compare/reset → save look. |
-| Screens | Proposed Beauty Studio, region controls, before/after, lighting/no-face guidance. |
-| APIs | Proposed `/beauty/previews`, private assets, preferences and deletion; none exist. |
-| Entities | Proposed BeautyPreview, MakeupSettings, MediaAsset, Look. |
-| AI/CV | Evaluate licensed face landmarks/segmentation, region masks, blend/occlusion renderer; overlays clearly labeled. |
+| Screens | Existing BeautyStudio: independent lipstick/blush/eyeshadow controls, comparison/reset and no-face guidance. |
+| APIs | Existing `/beauty/status`, `/beauty/photos` and private image/delete, `/beauty/looks` and private image/delete. |
+| Entities | Existing owner-scoped beauty photos/looks with effect settings, landmarks and rendered preview; B4 boards reference retained beauty looks without copying media. |
+| AI/CV | Existing browser MediaPipe landmarks and canvas region overlays; not automatic shade matching or a cosmetic outcome guarantee. |
 | Platforms | Web canvas/WebGL vs Expo-compatible camera/rendering adapters; equivalent saved settings; private camera/gallery permissions. |
 | Dependencies/blockers | Landmark model/license, assets, occlusion/pose support and validation across skin tones/lighting. |
 | Acceptance | Three independently adjustable regions; no-face/multiple-face errors; no eye/mouth spill; reset/before-after; deletion; real web/mobile image rendering, not a static mock. |
 
-## 6. Korean-inspired seasonal color analysis — NOT_STARTED
+## 6. Korean-inspired seasonal color analysis — PARTIAL (existing B2)
 
 | Dimension | Required and current behavior |
 |---|---|
 | User journey | Lighting guidance → capture → digital draping → compare palette candidates → explain uncertainty → user override/save. |
-| Screens | Proposed Personal Color Studio, capture quality checks, drapes and candidate/override review. |
-| APIs | Proposed `/color/analyses`, `/color/profiles`, drape assets and deletion. |
-| Entities | Proposed ColorProfile, ColorAnalysisSession, palette preferences and Look reference. |
-| AI/CV | Evaluate face regions, color-space/lighting checks and digital draping; seasonal mapping must be evaluated, not treated as biological diagnosis. |
+| Screens | Existing PersonalColorStudio: palettes, draping/comparison, lighting guidance, favorites and preferences. |
+| APIs | Existing `/color/status`, GET/PUT/DELETE `/color/profile`, `/color/favorites` and shade deletion. |
+| Entities | Existing ColorPreference model/additive migration, favorite shades and saved user choices; B4 snapshots the palette when explicitly requested and preserves it after later profile changes. |
+| AI/CV | Existing face-aware canvas draping with centered no-face fallback. Palettes are user-selected exploration, not inferred biological undertone or scientific classification. |
 | Platforms | Shared analysis schema; web/mobile rendering with device white-balance caveats and permission controls. |
 | Dependencies/blockers | Permissioned diverse validation data, lighting robustness and clear subjective methodology. |
 | Acceptance | Poor-light/no-face handling; real drape previews; explain candidates; manual override persists; no darkness/ethnicity-based season rule or definitive undertone claim. |
@@ -224,6 +225,20 @@ Latest baseline evidence: 27 backend tests, 3 mocked SMS component tests, 1 real
 | Platforms | Next.js exists; Expo Android/iOS implementation and physical-device validation absent. |
 | Dependencies/blockers | Mobile workspace, secure storage, camera/gallery permission UX, private cache cleanup, device-reachable approved backend and build/signing setup. |
 | Acceptance | Real Expo Android run and iOS run/build evidence identified separately; login/logout, uploads, review, jobs, deletion and PDFs on devices; no localhost-to-laptop confusion; regression of existing website. |
+
+## B4. Complete My Look — PARTIAL (verified browser board)
+
+| Dimension | Required and current behavior |
+|---|---|
+| User journey | Sign in → select owned garment/version → optionally select saved makeup, saved palette and a compatible genuine B3 result → add accessory colors, occasion and notes → save/reopen/edit/duplicate/delete. See [B4 report](B4_COMPLETE_MY_LOOK.md). |
+| Screens | Existing responsive `CompleteMyLook` panel with desktop board and mobile control sheet; no dedicated URL route and no generated composite canvas. |
+| APIs | Existing `/complete-looks/options`, GET/POST `/complete-looks`, GET/PUT/DELETE `/complete-looks/{id}`, POST `/complete-looks/{id}/duplicate`, and private `media/{role}` routes. All records are owner-scoped. |
+| Entities | Existing `complete_look` record with immutable design/palette snapshots, retained linked IDs, availability flags, accessory ideas and representation text. Source media are referenced, never copied. |
+| AI/CV | None in B4. Makeup landmarks/renderer come from B1, palette from B2, and try-on from genuine reused B3 output. The opt-in acceptance test aborts `/analyze` and `/start` and starts no new GPU job. |
+| Platforms | Responsive web only. No Expo B4 screen, camera-first flow or device evidence. |
+| Dependencies/blockers | No anchored glasses/ear/neck accessory assets or renderer, no generated full-body beauty composite, no real catalogue products, and no native mobile implementation. |
+| Acceptance | Backend board-contract tests, frontend contract tests, unit/typecheck/build, and one opt-in Playwright acceptance passed; automation verified handoffs, snapshots, persistence, rejection of invalid references, owner isolation, stale-link messaging, no overflow and mobile sheet behavior. Human visual inspection was not claimed. |
+
 # Blueprint additions and screen coverage — 2026-11-26
 
 This update supplements the original module matrix; source requirements are [PRODUCT_BLUEPRINT.md](PRODUCT_BLUEPRINT.md) and [UX_SPECIFICATION.md](UX_SPECIFICATION.md). A shared panel is not evidence of a finished dedicated screen.
@@ -235,11 +250,11 @@ This update supplements the original module matrix; source requirements are [PRO
 | 04 Fit Avatar, 08 Avatar Outfit Preview | Profile panel: saved height/base/view with measurement snapshot; approximate 2D proportions and optional color/length/silhouette overlay | PARTIAL |
 | 05 Inspiration, 06 AI Review | Private upload, actual local Qwen suggestions, correction and approval | PARTIAL |
 | 07 Visual Design Studio | Existing vector controls plus front/back construction notes; unsupported visual changes explicitly text-only | PARTIAL |
-| 09 Try-On Studio | Isolated local FASHN CLI preview only; actual CUDA output inspected, artifacts remain; no customer screen | PARTIAL |
+| 09 Try-On Studio | B3 loopback website panel with real local CUDA output, consent, comparison, save/reload/download/delete; artifacts, licensing and customized garment pixels remain gated | PARTIAL |
 | 10 Tailoring Sheet | Authenticated preview and versioned PDF; reference/front/back schematic page plus measurements/construction page | PARTIAL |
 | 11 Tailoring Requests | Consent, request persistence and guarded Applink adapter; no approved live transaction | BLOCKED |
 | 12 My Designs, 19 Fit History | Saved designs, immutable confirmed versions, feedback; editor draft kept through navigation/reload within tab | PARTIAL |
-| 13 Beauty Home, 14 Personal Color, 15 Makeup, 16 Complete Look | Required; no real implementation | NOT_STARTED |
+| 13 Beauty Home, 14 Personal Color, 15 Makeup, 16 Complete Look | B1/B2 studios and B4 linked-record board exist on responsive web; foundation, anchored accessories, generated full-body composite and Expo remain absent | PARTIAL |
 | 17 Closet, 18 AI Stylist | Required; no real implementation | NOT_STARTED |
 | 20 Profile/Privacy | Existing session/account controls; complete privacy/export/deletion screen outstanding | PARTIAL |
 

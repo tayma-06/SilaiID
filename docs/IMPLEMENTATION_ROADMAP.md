@@ -41,9 +41,9 @@ Exit: actual cross-platform login, measurement approval, design upload/review/sa
 
 ## 4. Beauty and personal color, one feature slice at a time
 
-First implement capture/lighting/face-region infrastructure. Then lips preview, blush, eyeshadow, glasses/accessories, seasonal draping, and foundation exploration as separate evaluated slices. Choose licensed models/assets and prove each renderer on permissioned diverse images. Preserve user control, before/after/reset, no-face errors and deletion.
+B1 capture/lighting/face-region infrastructure, lipstick, blush and eyeshadow overlays, and B2 manual seasonal palettes/draping are preserved as working responsive-web slices. Glasses/accessories, foundation exploration, broader device acceptance and Expo are still separate evaluated slices. Choose licensed models/assets and prove each renderer on permissioned diverse images. Preserve user control, before/after/reset, no-face errors and deletion.
 
-Seasonal candidates remain exploratory and user-correctable. Foundation comparisons require lighting/display caveats and verified shade data when naming products. Do not infer ethnicity or make darkness-based season assignments. Integrate with saved Looks after each individual acceptance gate passes; no simultaneous half-built studios.
+Seasonal candidates remain exploratory and user-correctable. Foundation comparisons require lighting/display caveats and verified shade data when naming products. Do not infer ethnicity or make darkness-based season assignments. B4 links approved B1/B2 records into saved styling boards; no simultaneous half-built studios.
 
 ## 5. Wardrobe, manual outfits and occasion plans
 
@@ -68,11 +68,20 @@ After explicit approval of a concrete message/recipient/cost, run one real trans
 Rehearse relational migrations/backups before replacing JSON envelopes; add production rate limits/session protections, retention/export/deletion, private object storage and workers/observability. Verify third-party/model/data licenses and obtain Qwen commercial-use clearance or a replacement. Document actual platform/provider acceptance, accessibility, measured latency/memory and dataset limitations. Deployment and any billable infrastructure require explicit approval.
 
 Maintain a release evidence table with commit, platform, test results, actual model/handset runs and open blockers. No unsupported feature may be promoted to IMPLEMENTED based only on code presence, UI appearance or a test double.
+
+## B3 continuation update
+
+B1 and B2 are existing working implementations and were preserved. The B3 local research website slice is now integrated and actually browser-tested; see [B3_TRYON.md](B3_TRYON.md). This supersedes the earlier isolated-only status. Original garment inputs are supported; customized-design pixels remain unavailable. Keep commercial licensing, image fidelity, full-body evaluation and durable worker recovery as explicit gates. Applink still requires approved provisioning/live transaction.
+
+## B4 continuation update
+
+B4 Complete My Look is implemented and browser-verified as an owner-scoped styling board over existing B1/B2/B3/design records, not as a new renderer or inference pipeline. See [B4_COMPLETE_MY_LOOK.md](B4_COMPLETE_MY_LOOK.md) for the workflow, contracts, tests, screenshots and limits. The opt-in Playwright acceptance used a genuine reused B3 result, ran no `/analyze` or `/start` request, saved/reopened/duplicated/deleted a board, verified four source handoffs, checked mobile no-overflow behavior, and confirmed a deleted linked preview becomes visibly unavailable. Backend, frontend unit, TypeScript and production build checks passed. Anchored accessories, generated full-body beauty composite, native Expo, wardrobe, stylist and catalogue remain out of scope for this slice.
+
 # Blueprint release alignment — 2026-11-26
 
 Follow the supplied [blueprint](PRODUCT_BLUEPRINT.md) and [UX specification](UX_SPECIFICATION.md) progressively. Current Release A work adds unit-safe measurement editing, construction decisions and separate finished dimensions, a saved approximate 2D avatar, session-tab draft recovery, and a useful two-page versioned tailoring specification with authenticated preview. Preserve the existing aesthetic and actual Qwen implementation.
 
 The isolated FASHN experiment now has genuine local CUDA evidence: 14.781 s load, 47.531 s inference, 20 steps, RTX 5050 Laptop, torch 2.11.0+cu128. It is not integrated: observed garment/background and sleeve artifacts require further evaluation, and the human parser's noncommercial restrictions prevent declaring the complete stack commercially deployable. See [experiment report](../experiments/tryon/README.md). One output is not a quality evaluation.
 
-Next gates: finish Release A browser/device acceptance and obtain an approved live Applink transaction; evaluate additional permissioned try-on pairs and licensing before product integration. Then implement Release B in vertical slices (try-on job API/storage/consent, complete looks, beauty/color, Android), followed by Release C wardrobe/stylist/discovery and iOS. Do not open all modules simultaneously or present placeholders as implemented.
+Next gates: finish Release A browser/device acceptance and obtain an approved live Applink transaction; evaluate additional permissioned try-on pairs and licensing before commercial product integration. Release B has landed loopback try-on, B1/B2 beauty/color, and the B4 complete-look board; Android/Expo remains unstarted. Release C wardrobe/stylist/discovery and iOS remain planned. Do not open all modules simultaneously or present placeholders as implemented.
 

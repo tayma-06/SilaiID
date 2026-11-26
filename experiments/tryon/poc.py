@@ -22,6 +22,17 @@ def write_json(path, value):
     temporary.replace(path)
 
 
+def validate_output_image(path):
+    """Reject corrupt or blank output; this does not measure garment fidelity."""
+    from PIL import Image, ImageStat
+    with Image.open(path) as image:
+        image.load()
+        deviation=ImageStat.Stat(image.convert('RGB')).stddev
+        if max(deviation)<.5:
+            raise RuntimeError('The model produced a blank/uniform image. No usable try-on was generated.')
+        return deviation
+
+
 class TryOnJobs:
     def __init__(self, root=DEFAULT_JOBS):
         self.root = Path(root).resolve()
@@ -72,6 +83,9 @@ class TryOnJobs:
         state = self.read(identifier)
         if state['status'] in ['queued', 'running']:
             (self.path(identifier) / 'cancel.request').touch()
+            if state['status'] == 'queued' and not (self.path(identifier) / 'active.lock').exists():
+                state.update(status='cancelled',phase='cancelled',real_inference=False)
+                write_json(self.path(identifier) / 'state.json',state)
         return state
 
     def delete(self, identifier):
@@ -87,6 +101,7 @@ class TryOnJobs:
 
     def run(self, identifier, python=None, command=None):
         folder = self.path(identifier); state = self.read(identifier)
+        if state['status']=='cancelled':return state
         if state['status'] != 'queued':
             raise RuntimeError('A job can be attempted only once; create a new job to retry.')
         if (folder / 'cancel.request').exists():
@@ -132,7 +147,7 @@ class TryOnJobs:
             elif process.returncode != 0:
                 report_path = folder / 'worker-result.json'
                 report = json.loads(report_path.read_text()) if report_path.exists() else {}
-                state.update(status='failed', phase='failed', error=report.get('error', 'Worker exited without a result; inspect local worker.log.'), real_inference=False)
+                state.update(status='failed', phase='failed', error=report.get('error', 'Worker exited without a result; inspect local worker.log.'), real_inference=False, report=report)
             else:
                 from PIL import Image
                 report = json.loads((folder / 'worker-result.json').read_text())
@@ -140,6 +155,7 @@ class TryOnJobs:
                 if not report.get('real_inference') or not result.is_file():
                     raise RuntimeError('Worker did not supply genuine inference evidence and an image.')
                 with Image.open(result) as image:image.verify()
+                validate_output_image(result)
                 state.update(status='succeeded', phase='complete', progress=100, real_inference=True,
                              output_sha256=hashlib.sha256(result.read_bytes()).hexdigest(), report=report)
                 preview = '<!doctype html><meta charset="utf-8"><title>Isolated try-on research</title>'

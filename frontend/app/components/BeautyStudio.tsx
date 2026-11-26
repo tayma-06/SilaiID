@@ -1,0 +1,268 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Eye, ImageIcon, RotateCcw, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
+import { detectFace } from '../lib/faceLandmarker';
+import { CATEGORIES, DEFAULT_EFFECTS, LABELS, SHADES, drawMakeup } from '../lib/makeup';
+import type { Category, Effect, Effects, Point } from '../lib/makeup';
+import { suggestedShades } from '../lib/personalColor';
+import type { Subtype } from '../lib/personalColor';
+
+type Item = Record<string, any>;
+type Api = (path: string, method?: string, data?: any, raw?: boolean) => Promise<any>;
+
+function freshEffects(): Effects {
+  return {
+    lipstick: { ...DEFAULT_EFFECTS.lipstick },
+    blush: { ...DEFAULT_EFFECTS.blush },
+    eyeshadow: { ...DEFAULT_EFFECTS.eyeshadow },
+  };
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+function previewDataUrl(canvas: HTMLCanvasElement | null): string {
+  if (!canvas) return '';
+  const scale = Math.min(1, 900 / canvas.width, 900 / canvas.height);
+  const copy = document.createElement('canvas');
+  copy.width = Math.max(1, Math.round(canvas.width * scale));
+  copy.height = Math.max(1, Math.round(canvas.height * scale));
+  const context = copy.getContext('2d');
+  if (!context) return canvas.toDataURL('image/png');
+  context.drawImage(canvas, 0, 0, copy.width, copy.height);
+  return copy.toDataURL('image/png');
+}
+
+function PrivatePreview({ path, alt, load }: { path: string; alt: string; load: (path: string) => Promise<Blob> }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    let alive = true;
+    let object = '';
+    load(path).then(blob => {
+      if (!alive) return;
+      object = URL.createObjectURL(blob);
+      setUrl(object);
+    }).catch(() => undefined);
+    return () => { alive = false; if (object) URL.revokeObjectURL(object); };
+  }, [path, load]);
+  return url ? <img src={url} alt={alt}/> : <div className="beauty-thumb">Private preview</div>;
+}
+
+export default function BeautyStudio({ api, token, palette, onAuth, onColorStudio, onCompleteLook, initialLookId }: { api: Api; token: string; palette?: Item | null; onAuth: () => void; onColorStudio?: () => void; onCompleteLook?:(id:string)=>void;initialLookId?:string }) {
+  const [photo, setPhoto] = useState<Item | null>(null);
+  const [source, setSource] = useState<HTMLImageElement | null>(null);
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [landmarks, setLandmarks] = useState<Point[]>([]);
+  const [effects, setEffects] = useState<Effects>(freshEffects);
+  const [category, setCategory] = useState<Category>('lipstick');
+  const [view, setView] = useState<'before' | 'after'>('after');
+  const [looks, setLooks] = useState<Item[]>([]);
+  const [name, setName] = useState('');
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  const loadPreview = useCallback((path: string) => apiRef.current(path, 'GET', undefined, true) as Promise<Blob>, []);
+
+  useEffect(() => {
+    if (!token) { setLooks([]); return; }
+    let alive = true;
+    apiRef.current('/beauty/looks').then((items: Item[]) => { if (alive) setLooks(items.slice().reverse()); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [token]);
+
+  useEffect(() => () => { if (sourceUrl) URL.revokeObjectURL(sourceUrl); }, [sourceUrl]);
+
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element || !source) return;
+    const width = Math.min(source.naturalWidth || 800, 1600);
+    const height = Math.min(source.naturalHeight || 1000, 1600);
+    element.width = width;
+    element.height = height;
+    const context = element.getContext('2d');
+    if (!context) { setError('This browser cannot draw the makeup preview.'); return; }
+    drawMakeup(context, source, landmarks, effects, width, height, view === 'after');
+  }, [source, landmarks, effects, view]);
+
+  async function loadPhoto(record: Item, detect: boolean): Promise<HTMLImageElement> {
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    const blob = await apiRef.current(`/beauty/photos/${record.id}/image`, 'GET', undefined, true);
+    const url = URL.createObjectURL(blob);
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('The saved photo could not be opened.'));
+      image.src = url;
+    });
+    setSourceUrl(url);
+    setSource(image);
+    setPhoto(record);
+    if (detect) {
+      setLandmarks([]);
+      setStatus('Detecting face landmarks in your browser…');
+      const detected = await detectFace(image);
+      if (detected.length < 400) {
+        setError('No face was detected. Use a clear, front-facing photo with even light, then try again.');
+        setStatus('');
+      } else {
+        setLandmarks(detected);
+        setStatus(`${detected.length} facial landmarks detected on this device. Your photo was not uploaded for analysis.`);
+      }
+    }
+    return image;
+  }
+
+  async function upload(file: File): Promise<void> {
+    if (!token) { onAuth(); setError('Sign in before uploading a selfie.'); return; }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      setError('Choose a JPEG, PNG or WebP selfie under 10 MB.');
+      return;
+    }
+    setBusy(true); setError(''); setStatus('Saving your photo privately…');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const saved = await apiRef.current('/beauty/photos', 'POST', form);
+      const previous = photo;
+      await loadPhoto(saved, true);
+      if (previous && !looks.some(look => look.photo_id === previous.id)) {
+        await apiRef.current(`/beauty/photos/${previous.id}`, 'DELETE').catch(() => undefined);
+      }
+    } catch (cause) {
+      setError(message(cause));
+      setStatus('');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function update(categoryKey: Category, change: Partial<Effect>): void {
+    setEffects(current => ({ ...current, [categoryKey]: { ...current[categoryKey], ...change } }));
+  }
+
+  function applyPaletteSuggestions(): void {
+    const subtype = palette?.subtype as Subtype | undefined;
+    if (!subtype) return;
+    const next = { ...effects };
+    for (const key of CATEGORIES) {
+      const match = suggestedShades(subtype, key, 1)[0];
+      if (match) next[key] = { ...next[key], shade: match.hex, enabled: true };
+    }
+    setEffects(next);
+    setView('after');
+    setStatus(`Suggested makeup shades from ${subtype} applied. Adjust or reset any shade.`);
+  }
+
+  async function saveLook(): Promise<void> {
+    if (!token) { onAuth(); return; }
+    if (!photo || landmarks.length < 400) { setError('Upload a selfie with a detected face before saving a look.'); return; }
+    setBusy(true); setError('');
+    try {
+      const preview = previewDataUrl(canvas.current);
+      const saved = await apiRef.current('/beauty/looks', 'POST', {
+        name: name.trim() || `Beauty look ${looks.length + 1}`,
+        photo_id: photo.id,
+        effects,
+        landmarks: landmarks.map(point => ({ x: point.x, y: point.y, z: point.z ?? 0 })),
+        preview_base64: preview,
+        consent: true,
+      });
+      setLooks(current => [saved, ...current]);
+      setName('');
+      setStatus('Look saved privately to your workspace.');
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openLook(look: Item): Promise<void> {
+    setBusy(true); setError('');
+    try {
+      if (!photo || photo.id !== look.photo_id) await loadPhoto({ id: look.photo_id }, false);
+      setLandmarks(look.landmarks ?? []);
+      setEffects({ ...freshEffects(), ...look.effects });
+      setView('after');
+      setStatus(`Opened “${look.name}”. Landmarks and shade settings came from your saved record.`);
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(()=>{const selected=looks.find(look=>look.id===initialLookId);if(selected)void openLook(selected)},[initialLookId,looks]);
+
+  async function deleteLook(look: Item): Promise<void> {
+    setBusy(true); setError('');
+    try {
+      await apiRef.current(`/beauty/looks/${look.id}`, 'DELETE');
+      setLooks(current => current.filter(item => item.id !== look.id));
+      setStatus('Saved look deleted.');
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deletePhoto(): Promise<void> {
+    if (!photo) return;
+    setBusy(true); setError('');
+    try {
+      await apiRef.current(`/beauty/photos/${photo.id}`, 'DELETE');
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+      setSourceUrl(''); setSource(null); setPhoto(null); setLandmarks([]);
+      setLooks(current => current.filter(look => look.photo_id !== photo.id));
+      setStatus('Photo and its saved looks were deleted.');
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const active = effects[category];
+
+  return <div className="beauty-view">
+    <div className="page-heading"><div><div className="eyebrow">YOUR BEAUTY WORKSPACE</div><h1>Beauty <em>Studio.</em></h1><p>See lipstick, blush and eyeshadow on your own photograph. Face landmarks are detected on this device.</p></div><span className="pill"><ShieldCheck size={14}/> PRIVATE · ON-DEVICE FACIAL LANDMARKS</span></div>
+    <div className="beauty-grid">
+      <section className="beauty-stage">
+        <div className="beauty-toolbar"><span className="preview-label">YOUR PHOTO</span><div className="beauty-toggle" role="group" aria-label="Preview comparison"><button aria-pressed={view==='after'} onClick={()=>setView('after')}>After</button><button aria-pressed={view==='before'} onClick={()=>setView('before')}><Eye size={14}/> Before</button></div></div>
+        <div className="beauty-canvas-wrap">
+          {source ? <canvas ref={canvas} className="beauty-canvas" aria-label="Makeup preview on your photograph" role="img"/> : <div className="beauty-empty"><ImageIcon size={34}/><h3>Start with a selfie</h3><p>Prove your face clearly from the front. Your image stays in your private workspace.</p></div>}
+          {busy&&<div className="beauty-loading" role="status">Working…</div>}
+        </div>
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event=>{const file=event.target.files?.[0];if(file)void upload(file);event.target.value='';}}/>
+        <div className="beauty-actions"><button className="primary" disabled={busy} onClick={()=>fileInput.current?.click()}><Upload size={16}/>{source?'Change selfie':'Upload selfie'}</button>{photo&&<button className="secondary" disabled={busy} onClick={()=>void deletePhoto()}><Trash2 size={15}/> Delete photo</button>}</div>
+        {status&&<p className="beauty-status" role="status">{status}</p>}
+        {error&&<p className="beauty-error" role="alert">{error}<button className="text-button" onClick={()=>fileInput.current?.click()}>Try another photo</button></p>}
+      </section>
+      <section className="panel beauty-controls">
+        <div className="eyebrow">MAKEUP PREVIEW</div>
+        <h2>Paint it your way.</h2>
+        <div className="beauty-categories" role="group" aria-label="Makeup category">{CATEGORIES.map(key=><button key={key} aria-pressed={category===key} className={category===key?'chosen':''} onClick={()=>setCategory(key)}>{LABELS[key]}</button>)}</div>
+        <label className="beauty-switch"><input type="checkbox" aria-label={`Enable ${LABELS[category]}`} checked={active.enabled} onChange={event=>update(category,{enabled:event.target.checked})}/> Show {LABELS[category].toLowerCase()}</label>
+        {!!palette?.subtype&&<div className="beauty-palette-context"><span>Your palette · {palette.subtype}</span><button className="text-button" onClick={applyPaletteSuggestions}>Apply suggested shades</button><div>{suggestedShades(palette.subtype as Subtype,category).map(shade=><button key={shade.hex} title={`${shade.name} ${shade.hex}`} aria-label={`Apply palette shade ${shade.name}`} style={{background:shade.hex}} onClick={()=>update(category,{shade:shade.hex,enabled:true})}/>)}</div>{onColorStudio&&<button className="text-button" onClick={onColorStudio}>Change palette</button>}</div>}
+        <div className="beauty-shades" role="group" aria-label={`${LABELS[category]} shade`}>{SHADES[category].map(shade=><button key={shade.hex} title={shade.name} aria-label={`${LABELS[category]} shade ${shade.name}`} aria-pressed={active.shade===shade.hex} className={active.shade===shade.hex?'chosen':''} onClick={()=>update(category,{shade:shade.hex,enabled:true})}><span style={{background:shade.hex}}/><small>{shade.name}</small></button>)}</div>
+        <label className="beauty-intensity">{LABELS[category]} intensity <b>{Math.round(active.intensity*100)}%</b><input type="range" min="0" max="100" value={Math.round(active.intensity*100)} aria-label={`${LABELS[category]} intensity`} onChange={event=>update(category,{intensity:Number(event.target.value)/100,enabled:true})}/></label>
+        <button className="secondary full" onClick={()=>{setEffects(freshEffects());setView('after');setStatus('Makeup reset to your original photo.');}}><RotateCcw size={15}/> Reset makeup</button>
+        <hr/>
+        <div className="eyebrow">SAVE YOUR LOOK</div>
+        <label>Look name<input maxLength={100} value={name} placeholder="e.g. Eid evening" onChange={event=>setName(event.target.value)}/></label>
+        <button className="primary full" disabled={busy||!photo||landmarks.length<400} onClick={()=>void saveLook()}><Sparkles size={16}/> Save beauty look</button>
+        <p className="beauty-note">Overlays are a visual preview. They do not represent a specific product, undertone measurement or guaranteed shade match.</p>
+      </section>
+    </div>
+    <section className="panel beauty-looks"><div className="section-heading"><div><h2>Your saved looks <span>{looks.length}</span></h2><p>Reopen a look to restore its exact landmark positions and shades.</p></div></div>
+      {!looks.length&&<p className="beauty-note">No saved looks yet. Upload a selfie, choose your shades and save the result.</p>}
+      <div className="beauty-look-grid">{looks.map(look=><article className="beauty-look-card" key={look.id}><PrivatePreview path={`/beauty/looks/${look.id}/image`} alt={look.name} load={loadPreview}/><div><h3>{look.name}</h3><small>{new Date(look.created).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</small></div><div className="beauty-look-actions"><button className="secondary" disabled={busy} onClick={()=>void openLook(look)}>Open</button><button disabled={busy} onClick={()=>onCompleteLook?.(look.id)}>Complete this makeup look</button><button aria-label={`Delete ${look.name}`} disabled={busy} onClick={()=>void deleteLook(look)}><Trash2 size={16}/></button></div></article>)}</div>
+    </section>
+  </div>;
+}

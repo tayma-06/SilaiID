@@ -7,6 +7,7 @@ from fastapi import BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field, StrictBool
 
 from .vision import GarmentAttributes, VisionInvalidOutput, VisionUnavailable, get_vision_provider
+from .local_gpu import slot as gpu_slot
 
 log = logging.getLogger(__name__)
 slots = BoundedSemaphore(2)
@@ -27,7 +28,7 @@ def install_vision_routes(app, Owner, get, put, listing, uploads):
     def status(owner: Owner, provider=Depends(get_vision_provider)):
         return provider.status()
 
-    def run(owner, inspiration_id, job_id, provider):
+    def run(owner, inspiration_id, job_id, provider, uses_local_gpu=False):
         job = get(owner, 'ai_job', job_id); job.pop('id')
         try:
             job.update(status='running', started=now())
@@ -45,7 +46,9 @@ def install_vision_routes(app, Owner, get, put, listing, uploads):
             job.update(status='failed', error='Inference failed. Check the local AI runtime or GPU memory, then retry. Your image is still saved; manual editing remains available.', finished=now())
         finally:
             try: put(owner, 'ai_job', job, job_id)
-            finally: slots.release()
+            finally:
+                slots.release()
+                if uses_local_gpu:gpu_slot.release()
 
     @app.post('/api/v1/inspirations/{id}/analyze', status_code=202)
     def analyze(id: str, body: AnalyzeRequest, background: BackgroundTasks, owner: Owner, provider=Depends(get_vision_provider)):
@@ -55,13 +58,19 @@ def install_vision_routes(app, Owner, get, put, listing, uploads):
         if info.external and (not body.external_opt_in or body.consent_destination != info.destination):
             raise HTTPException(403, 'Explicit opt-in is required before sending this image to '+str(info.destination))
         if not slots.acquire(blocking=False): raise HTTPException(429, 'The local analysis queue is full. Try again shortly.')
+        uses_local_gpu = not info.external
+        if uses_local_gpu and not gpu_slot.acquire(blocking=False):
+            slots.release()
+            raise HTTPException(429, 'The local GPU is busy with try-on or garment analysis. Try again after it finishes.')
         try:
             job = put(owner, 'ai_job', dict(inspiration_id=id, provider=info.provider, model=info.model,
                 external_opt_in=body.external_opt_in if info.external else False, destination=info.destination,
                 status='queued', created=now(), attributes=None, error=None))
         except Exception:
-            slots.release(); raise
-        background.add_task(run, owner, id, job['id'], provider)
+            slots.release()
+            if uses_local_gpu:gpu_slot.release()
+            raise
+        background.add_task(run, owner, id, job['id'], provider, uses_local_gpu)
         return job
 
     @app.get('/api/v1/inspirations/{id}/analysis')

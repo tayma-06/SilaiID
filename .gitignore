@@ -12,4 +12,6 @@ backend/uploads/
 tmp/
 *.tsbuildinfo
 backend/models/
+frontend/public/models/face_landmarker.task
+frontend/public/mediapipe/wasm/
 data/evaluation/images/

@@ -12,6 +12,14 @@ from PIL import Image
 from poc import TryOnJobs
 
 
+def test_blank_image_is_rejected_without_claiming_quality(tmp_path):
+    from poc import validate_output_image
+    image=tmp_path/'blank.png';Image.new('RGB',(64,64),'black').save(image)
+    with pytest.raises(RuntimeError,match='blank/uniform'):validate_output_image(image)
+    picture=Image.new('RGB',(64,64),'black');picture.paste('white',(32,0,64,64));picture.save(image)
+    assert max(validate_output_image(image))>1 # Not a garment-quality assertion.
+
+
 @pytest.fixture
 def context(tmp_path):
     person=tmp_path/'person.png';garment=tmp_path/'garment.png'

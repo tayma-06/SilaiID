@@ -68,7 +68,7 @@ def test_creation_ownership_consent_snapshot_and_default_send_block(setup):
     record=create().json();again=create().json()
     assert record['id']==again['id'] and record['status']=='awaiting_approval'
     assert record['version']==1 and len(record['message'])<=160
-    assert 'PRIVATE' not in record['message'] and '90' not in record['message'] and 'http' not in record['message']
+    assert 'PRIVATE' not in record['message'] and '+8801' not in record['message'] and 'http' not in record['message']
     assert create(phone='+8801911111111').status_code==409
     assert client.get('/api/v1/tailoring-requests/'+record['id'],headers=other).status_code==404
     assert client.get('/api/v1/tailoring-requests',headers=other).json()==[]
