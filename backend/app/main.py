@@ -27,7 +27,16 @@ from .migrations import upgrade_color_preferences
 from .tailoring_pdf import build_specification
 
 ROOT = Path(__file__).resolve().parents[1]
-engine = create_engine(os.getenv('DATABASE_URL', f'sqlite:///{ROOT / "silaiid.db"}'), connect_args={'check_same_thread': False} if not os.getenv('DATABASE_URL', '').startswith('postgres') else {})
+
+def database_url():
+    raw = os.getenv('DATABASE_URL', f'sqlite:///{ROOT / "silaiid.db"}')
+    for prefix in ('postgres://', 'postgresql://'):
+        if raw.startswith(prefix):
+            return 'postgresql+psycopg://' + raw[len(prefix):]
+    return raw
+
+DATABASE_URL = database_url()
+engine = create_engine(DATABASE_URL, connect_args={} if DATABASE_URL.startswith('postgresql') else {'check_same_thread': False})
 UPLOADS = Path(os.getenv('UPLOAD_DIR', str(ROOT / 'uploads')))
 UPLOADS.mkdir(parents=True, exist_ok=True)
 

@@ -79,6 +79,18 @@ cd backend
 
 Set environment variables in the process; `.env.example` is documentation and is not auto-loaded. The initial schema is created at startup. Records use a generic owner-scoped JSON envelope for this MVP; dedicated relational tables and Alembic migrations are follow-up work before production.
 
+## Deploy (Vercel frontend + Render backend)
+
+The Next.js app deploys to Vercel; the FastAPI backend deploys to Render as a Docker web service with Postgres. Config is committed: `Dockerfile`, `.dockerignore`, `render.yaml`, and `frontend/vercel.json`.
+
+1. Push this repository to GitHub.
+2. **Backend (Render):** Dashboard → **New → Blueprint** → connect `tayma-06/SilaiID` → Apply. This creates the `silaiid-api` Docker service and `silaiid-db` Postgres. Wait for the health check (`/api/v1/health`) and copy the service URL, e.g. `https://silaiid-api.onrender.com`.
+   - Free plan stores uploads in `/tmp/uploads`, so images reset on redeploy/restart. For durable uploads, add a Render disk at `/data/uploads` and set `UPLOAD_DIR=/data/uploads`.
+   - If free Postgres is unavailable in your region, create a database on Neon/Supabase and set `DATABASE_URL` to its `postgresql://...` URL (the app rewrites it to the psycopg driver).
+3. **Frontend (Vercel):** Dashboard → **Add New → Project** → import the repo → set **Root Directory** = `frontend` → add env `API_URL=https://silaiid-api.onrender.com` → Deploy. The build runs `setup:beauty-assets` to fetch the MediaPipe model into `public/`. Vercel proxies `/api/*` through a rewrite, so no CORS setup is needed.
+
+Cloud notes: `render.yaml` sets `VISION_PROVIDER=manual` and `TRYON_RESEARCH_ENABLED=false`, so AI/try-on features degrade to manual editing (no GPU). To use a GPU endpoint, set `VISION_PROVIDER=remote` and `VISION_REMOTE_URL` on Render. Changing `API_URL` later requires a Vercel redeploy (rewrites are compiled at build). The Vercel proxy may constrain very large (>4.5 MB) uploads.
+
 ## Verify
 
 ```powershell
