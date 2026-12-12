@@ -95,6 +95,8 @@ The Next.js app deploys to Vercel; the FastAPI backend deploys to Render as a Do
    - `GET /api/v1/health` reports `sms_configured` and `sms_enabled` (no secret names) so you can confirm the config without signing in.
    - Optional delivery reports: set `APPLINK_CALLBACK_TOKEN` (32+ random chars) and `APPLINK_CALLBACK_ALLOWED_IPS` (AppLink's source CIDRs), then register `https://<service>.onrender.com/api/v1/applink/sms/report?token=<token>` with AppLink. `APPLINK_TRUSTED_PROXY_HOPS=1` makes the IP check use Render's forwarded client address. A rejected callback logs the observed peer IP in Render logs; if it shows a proxy address rather than AppLink's, set the value to `2`.
 
+5. **Optional Applink channels** (Bangla SMS, tailor USSD menu, CaaS payments) are off by default; see [docs/APPLINK_INTEGRATION.md](docs/APPLINK_INTEGRATION.md#release-c-channels-bangla-sms-tailor-ready-ussd-menu-caas-12-december-2026). Demo prep and the live-evidence checklist are in [docs/FINALE_RUNBOOK.md](docs/FINALE_RUNBOOK.md); `backend/scripts/seed_demo.py` wakes the backend and prepares a demo account.
+
 Cloud notes: `render.yaml` sets `VISION_PROVIDER=manual` and `TRYON_RESEARCH_ENABLED=false`, so AI/try-on features degrade to manual editing (no GPU). To use a GPU endpoint, set `VISION_PROVIDER=remote` and `VISION_REMOTE_URL` on Render. Changing `API_URL` later requires a Vercel redeploy (rewrites are compiled at build). The Vercel proxy may constrain very large (>4.5 MB) uploads.
 
 ## Verify

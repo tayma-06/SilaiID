@@ -14,6 +14,21 @@ The upload screen shows the original image, provider status, explicit Analyze ac
 
 Use the verified Vulkan runtime and exact three-terminal commands in [REAL_INFERENCE_REPORT.md](REAL_INFERENCE_REPORT.md#run-locally). Set `VISION_PROVIDER=local-server`. This route loads the completed GGUF model and matching vision projector on Vulkan1; it does not need PyTorch.
 
+### Commercially usable model option (7B, Apache-2.0)
+
+The verified default is Qwen2.5-VL **3B**, which is under the non-commercial Qwen Research License. As checked on 12 December 2026, the Hugging Face model cards for [Qwen2.5-VL-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct) and its [ggml-org GGUF](https://huggingface.co/ggml-org/Qwen2.5-VL-7B-Instruct-GGUF) list **apache-2.0**, so 7B is the swap for commercial use. Read the LICENSE file in the repository you download before relying on it; this is not legal advice.
+
+The 7B Q4_K_M file is about 4.7 GB plus the projector. It should fit an 8 GB GPU at the current 8192 context but has **not been run or evaluated here**. Re-run the 10-image evaluation before claiming accuracy.
+
+```powershell
+# Download (multi-GB; needs explicit approval). Place both files in backend/models/qwen-gguf/
+huggingface-cli download ggml-org/Qwen2.5-VL-7B-Instruct-GGUF Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf mmproj-Qwen2.5-VL-7B-Instruct-Q8_0.gguf --local-dir backend/models/qwen-gguf
+# Terminal 1
+& .\backend\scripts\start_local_vision.ps1 -Model 7B
+# Terminal 2 (backend) — must match the launcher's model size
+$env:VISION_PROVIDER='local-server'; $env:VISION_LOCAL_MODEL='7B'
+```
+
 ## Alternative PyTorch setup (not verified here)
 
 Run from `D:\GitHubProjects\SilaiID`. Existing non-AI dependencies remain in `backend/requirements.txt`. Local inference is optional and uses no paid provider.

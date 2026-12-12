@@ -154,3 +154,13 @@ def test_queue_capacity_is_bounded(context):
         assert client.post(f'/api/v1/inspirations/{image_id}/analyze',json={},headers=h).status_code==429
     finally:
         slots.release();slots.release()
+
+
+def test_local_model_size_is_selectable_and_defaults_to_verified_3b(monkeypatch):
+    from app.vision import LocalLlamaVisionProvider
+    monkeypatch.delenv('VISION_LOCAL_MODEL', raising=False)
+    assert '3B' in LocalLlamaVisionProvider().model
+    monkeypatch.setenv('VISION_LOCAL_MODEL', '7b')
+    assert LocalLlamaVisionProvider().model == 'ggml-org/Qwen2.5-VL-7B-Instruct-GGUF:Q4_K_M'
+    monkeypatch.setenv('VISION_LOCAL_MODEL', '72B')
+    assert '3B' in LocalLlamaVisionProvider().model

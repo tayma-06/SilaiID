@@ -20,6 +20,7 @@ from .vision import get_vision_provider
 from .applink import get_sms_provider
 from .vision_api import install_vision_routes
 from .tailoring_api import install_tailoring_routes
+from .applink_channels_api import install_channel_routes
 from .beauty_api import install_beauty_routes
 from .color_api import ColorPreference, install_color_routes
 from .tryon_api import install_tryon_routes
@@ -290,6 +291,7 @@ def notifications(owner: Owner): return listing(owner,'notification')
 
 install_vision_routes(app, Owner, get, put, listing, UPLOADS)
 install_tailoring_routes(app, Owner, get, put, listing, engine, Record)
+install_channel_routes(app, Owner, get, engine, Record)
 install_beauty_routes(app, Owner, get, put, listing, engine, Record, UPLOADS)
 install_color_routes(app, Owner, engine)
 install_tryon_routes(app, Owner, get, put, listing, engine, Record, UPLOADS)

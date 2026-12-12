@@ -136,3 +136,35 @@ The backend and SMS UI tests use mock providers/transports and isolated test rec
 - **Re-verified 25 November 2026:** 27 backend tests, 3 mocked SMS UI tests (the opt-in real-workflow test was skipped because the local AI services were intentionally not started), TypeScript and production build passed again. The DNS/TLS-only readiness check passed. No SMS, OTP, subscription, charging, Qwen or try-on inference was invoked.
 
 [Sanitized execution evidence](applink-verification.json). Live gateway acceptance, carrier delivery and a real handset reply remain blocked by provisioning, credentials, callback infrastructure and explicit approval of the specific test/cost.
+
+## Release C channels: Bangla SMS, tailor READY, USSD menu, CaaS (12 December 2026)
+
+All four are **off by default**, reuse the same callback gate (`APPLINK_CALLBACK_TOKEN` + `APPLINK_CALLBACK_ALLOWED_IPS`, token accepted as `?token=`), and never retry an ambiguous gateway outcome. Evidence class: **mocked HTTP contract tests only** (`backend/tests/test_applink_channels.py`, `frontend/tests/tailoring-requests.test.tsx`). No live USSD, charge, OTP or Unicode SMS has been sent.
+
+| Channel | Flag | Endpoint(s) | Behaviour |
+|---|---|---|---|
+| Bangla SMS | `APPLINK_SMS_UNICODE` | `/sms/send`, `encoding: "0"` | Request `language: "bn"`; Bangla garment vocabulary; ASCII reply commands; part count stored and shown before approval; max 3 parts; refused before the send claim if the flag is off. |
+| Tailor READY | `APPLINK_INBOUND_ENABLED` | `POST /api/v1/applink/sms/receive` | `READY <ref>` after `ACCEPT`; recorded as `fulfilment: ready`, `ready_via: sms`. |
+| USSD menu | `APPLINK_USSD_ENABLED` | inbound `POST /api/v1/applink/ussd/receive`; outbound `/ussd/send` (`mt-cont`/`mt-fin`, `encoding: "440"`) | Tailor dials in → numbered list of their sent, open orders → Accept / Decline / Mark ready. Session state in memory, 180 s TTL (single instance). Same rules as SMS replies (`apply_tailor_action`). |
+| CaaS | `APPLINK_CAAS_ENABLED`, `APPLINK_CAAS_PRICE_BDT`, `APPLINK_CAAS_ALLOWED_PAYERS` | `/caas/direct/debit` → `/caas/otp/verify`; notification `POST /api/v1/applink/caas/notify` | Customer approves the exact price and their number; AppLink sends them an OTP; on `S1000` the request is `paid` and only then can the SMS be sent (`402` otherwise). One charge per attempt; `unknown` is never retried; at most 3 attempts and 3 OTP tries. The OTP is never stored. |
+
+### Contract gaps to confirm with AppLink before enabling
+
+From the official docs read on 12 December 2026 (`/docs/sms`, `/docs/ussd`, `/docs/caas`, `/docs/status-codes`):
+
+1. **Unicode SMS is undocumented.** Only `0` (text), `240` (flash) and `245` (binary) encodings are listed. Ask whether Bangla text with `encoding: "0"` is supported and how parts are billed.
+2. **CaaS has no status-code table.** Only `P1003` (OTP sent) and `S1000` appear as samples. The adapter maps `S…` → paid, `P…` + `requestCorrelator` → OTP sent, `E…` → rejected, anything else → `unknown`.
+3. **CaaS phone format:** examples use `tel:8801…` (no `+`); the adapter sends that form. SMS keeps `tel:+8801…` as already implemented.
+4. **CaaS notification response body** is not defined; the app returns `{"statusCode":"S1000"}`.
+5. **USSD session timeout and screen length** are not documented; replies are truncated to 160 ASCII characters.
+6. **Masked numbers:** CaaS docs say the subscriber number "can be a masked number depending on the type of the application". If USSD `sourceAddress` is masked, tailors will see "no open orders"; confirm the app type returns real MSISDNs.
+7. **SMS MO direction:** the official page describes `/sms/receive` ambiguously (pull vs push). The implemented receiver assumes AppLink pushes to the registered URL, as the hSenid Applink-as-a-Skill templates do.
+
+### URLs to register (Render)
+
+```
+SMS delivery report : https://<service>.onrender.com/api/v1/applink/sms/report?token=<APPLINK_CALLBACK_TOKEN>
+SMS receive (MO)    : https://<service>.onrender.com/api/v1/applink/sms/receive?token=<APPLINK_CALLBACK_TOKEN>
+USSD receive        : https://<service>.onrender.com/api/v1/applink/ussd/receive?token=<APPLINK_CALLBACK_TOKEN>
+CaaS notification   : https://<service>.onrender.com/api/v1/applink/caas/notify?token=<APPLINK_CALLBACK_TOKEN>
+```

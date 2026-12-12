@@ -42,3 +42,18 @@ services:
         sync: false
       - key: APPLINK_TRUSTED_PROXY_HOPS
         value: "1"
+      # Optional channels; all off until AppLink provisions them.
+      - key: APPLINK_SMS_UNICODE
+        value: "false"
+      - key: APPLINK_USSD_ENABLED
+        value: "false"
+      - key: APPLINK_CAAS_ENABLED
+        value: "false"
+      - key: APPLINK_CAAS_PRICE_BDT
+        value: "5.00"
+      - key: APPLINK_CAAS_ALLOWED_PAYERS
+        sync: false
+      - key: APPLINK_CALLBACK_TOKEN
+        sync: false
+      - key: APPLINK_CALLBACK_ALLOWED_IPS
+        sync: false

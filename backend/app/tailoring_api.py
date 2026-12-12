@@ -1,6 +1,5 @@
 """Approved tailoring requests and opt-in AppLink callbacks in the existing DB."""
 import hashlib
-import ipaddress
 import json
 import os
 import re
@@ -14,9 +13,33 @@ from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy import update
 from sqlmodel import Session, select
 
-from .applink import PHONE, get_sms_provider, normalize_address
+from .applink import (PHONE, MAX_SMS_PARTS, callback_allowed, get_caas_provider, get_sms_provider,
+                      normalize_address, sms_parts, unicode_enabled)
 
 lock = RLock()
+
+# Bangla wording for the fixed design vocabulary; unknown values stay as entered.
+BN = {'kameez': 'কামিজ', 'kurti': 'কুর্তি', 'straight': 'সোজা', 'a-line': 'এ-লাইন', 'flared': 'ঘেরওয়ালা',
+      'round': 'গোল', 'v-neck': 'ভি', 'square': 'চারকোনা', 'boat': 'বোট', 'collar': 'কলার',
+      'full': 'ফুল', 'three-quarter': 'থ্রি-কোয়ার্টার', 'short': 'ছোট', 'sleeveless': 'হাতাকাটা'}
+
+
+def bn(value):
+    return BN.get(str(value).strip().lower(), str(value))
+
+
+def compose_message(language, reference, snapshot, prefix, inbound):
+    """Approved garment summary + reference only: no name, measurements, image, notes or links."""
+    if language == 'bn':
+        reply = (f' গ্রহণ: {prefix}ACCEPT {reference} / বাতিল: {prefix}DECLINE {reference}' if inbound else '')
+        full = (f"silaiD দর্জি অনুরোধ {reference}: {bn(snapshot['garment'])}, গলা {bn(snapshot['neckline'])}, "
+                f"হাতা {bn(snapshot['sleeves'])}, {bn(snapshot['silhouette'])}।" + reply)
+        return full if sms_parts(full) <= MAX_SMS_PARTS else f'silaiD দর্জি অনুরোধ {reference}।' + reply
+    reply = f' Reply {prefix}ACCEPT {reference} or {prefix}DECLINE {reference}.' if inbound else ''
+    full = (f"silaiD request {reference}: {snapshot['garment']}, {snapshot['neckline']}, "
+            f"{snapshot['sleeves']}, {snapshot['silhouette']}." + reply)
+    # English stays a single 160-character part; keep the reference and reply syntax.
+    return full if len(full) <= 160 else f'silaiD request {reference}.' + reply
 
 
 def now():
@@ -28,8 +51,14 @@ def recover_interrupted_requests(engine, Record):
     with Session(engine) as session:
         for row in session.exec(select(Record).where(Record.kind == 'tailoring_request')).all():
             data = json.loads(row.payload)
+            changed = False
             if data['status'] == 'sending':
-                data.update(status='unknown', interrupted=True)
+                data.update(status='unknown', interrupted=True); changed = True
+            payment = data.get('payment') or {}
+            # A crash mid-charge may have reached the gateway: never auto-retry it.
+            if payment.get('status') in ('starting', 'verifying'):
+                payment.update(status='unknown', interrupted=True); changed = True
+            if changed:
                 row.payload = json.dumps(data); session.add(row)
         session.commit()
 
@@ -39,6 +68,7 @@ class CreateRequest(BaseModel):
     consent: StrictBool
     version: int = Field(ge=1)
     request_id: str = Field(min_length=8, max_length=100, pattern=r'^[A-Za-z0-9_-]+$')
+    language: Literal['en', 'bn'] = 'en'
 
 
 class SendRequest(BaseModel):
@@ -71,6 +101,20 @@ class PhoneVerify(BaseModel):
     otp: str = Field(pattern=r'^\d{4,8}$')
 
 
+def apply_tailor_action(data, action, channel):
+    """Shared by SMS replies and the USSD menu. Raises ValueError when not allowed."""
+    if action == 'READY':
+        if data.get('tailor_response') != 'accepted':
+            raise ValueError('Accept the request before marking it ready.')
+        if not data.get('fulfilment'):
+            data.update(fulfilment='ready', ready_at=now(), ready_via=channel)
+        return
+    if data.get('tailor_response'):
+        raise ValueError('A tailor response is already recorded.')
+    data.update(tailor_response='accepted' if action == 'ACCEPT' else 'declined',
+                responded_at=now(), responded_via=channel)
+
+
 def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
     def public(record):
         return {key: value for key, value in record.items() if key != 'owner'}
@@ -78,46 +122,18 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
     def all_requests(session):
         return session.exec(select(Record).where(Record.kind == 'tailoring_request')).all()
 
-    def callback_peer(request):
-        # Behind a hosting proxy (e.g. Render) the socket peer is the proxy. With
-        # APPLINK_TRUSTED_PROXY_HOPS=N, take the Nth X-Forwarded-For entry from the
-        # right: entries appended by our own proxies. Left entries are client-
-        # controlled and never trusted. Default 0 uses the socket peer.
-        try:
-            hops = max(0, int(os.getenv('APPLINK_TRUSTED_PROXY_HOPS', '0')))
-        except ValueError:
-            hops = 0
-        if not hops:
-            return request.client.host
-        chain = [part.strip() for part in request.headers.get('X-Forwarded-For', '').split(',') if part.strip()]
-        return chain[-hops] if len(chain) >= hops else None
-
-    def callback_allowed(request):
-        # AppLink docs specify no HMAC signature. Require both a source-IP allowlist
-        # and a long shared secret. AppLink cannot add headers, so the secret may be
-        # embedded in the registered callback URL as ?token=...
-        secret = os.getenv('APPLINK_CALLBACK_TOKEN', '')
-        networks = os.getenv('APPLINK_CALLBACK_ALLOWED_IPS', '').split(',')
-        try:
-            peer = ipaddress.ip_address(callback_peer(request))
-            permitted = any(peer in ipaddress.ip_network(n.strip()) for n in networks if n.strip())
-        except (ValueError, AttributeError, TypeError):
-            peer, permitted = None, False
-        supplied = request.headers.get('X-Applink-Callback-Token') or request.query_params.get('token', '')
-        if len(secret) < 32 or not permitted or not secrets.compare_digest(secret.encode(), supplied.encode()):
-            # Log the peer (never the token) so operators can confirm AppLink's source IP.
-            print(f'AppLink callback rejected: peer={peer} ip_permitted={permitted}', flush=True)
-            raise HTTPException(403, 'Callback ingress is not authorized.')
-
     @app.get('/api/v1/sms/status')
     def status(owner: Owner, provider=Depends(get_sms_provider)):
         return dict(**provider.status(), inbound_provisioned=os.getenv('APPLINK_INBOUND_ENABLED') == 'true',
-                    phone_verification_enabled=False)
+                    phone_verification_enabled=False, caas=get_caas_provider().status(),
+                    ussd_enabled=os.getenv('APPLINK_USSD_ENABLED') == 'true')
 
     @app.post('/api/v1/designs/{design_id}/tailoring-requests')
     def create(design_id: str, body: CreateRequest, owner: Owner):
         if not body.consent:
             raise HTTPException(422, 'Explicit SMS sharing consent is required.')
+        if body.language == 'bn' and not unicode_enabled():
+            raise HTTPException(409, 'Bangla SMS is not enabled. AppLink must confirm Unicode support first.')
         design = get(owner, 'design', design_id)
         if design['status'] != 'Ready' or body.version != len(design['versions']):
             raise HTTPException(409, 'Approve the current design and measurement version before sharing.')
@@ -128,29 +144,22 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
             existing = session.get(Record, key)
             if existing:
                 previous = json.loads(existing.payload)
-                if (previous['design_id'], previous['version'], previous['phone']) != (design_id, body.version, body.phone):
+                if (previous['design_id'], previous['version'], previous['phone'], previous.get('language', 'en')) != (design_id, body.version, body.phone, body.language):
                     raise HTTPException(409, 'Idempotency key was already used for different details.')
                 return dict(id=key, **previous)
             snapshot = design['versions'][body.version - 1]
             reference = key.upper()
-            # Deliberately share only approved garment summary/reference, no name,
-            # measurements, image, personal notes, PDF URL or public bearer link.
-            message = f"silaiD request {reference}: {snapshot['garment']}, {snapshot['neckline']}, {snapshot['sleeves']}, {snapshot['silhouette']}."
             keyword = os.getenv('APPLINK_INBOUND_KEYWORD', '').strip().upper()
             if keyword and not re.fullmatch(r'[A-Z][A-Z0-9]{0,14}', keyword):
                 raise HTTPException(409, 'Invalid server inbound keyword configuration.')
             prefix = keyword + ' ' if keyword else ''
-            reply = ''
-            if os.getenv('APPLINK_INBOUND_ENABLED') == 'true':
-                reply = f' Reply {prefix}ACCEPT {reference} or {prefix}DECLINE {reference}.'
-                message += reply
-            if len(message) > 160:
-                # Keep the full reference and reply syntax; omit optional summary.
-                message = f'silaiD request {reference}.' + reply
-            if len(message) > 160:
+            message = compose_message(body.language, reference, snapshot, prefix,
+                                      os.getenv('APPLINK_INBOUND_ENABLED') == 'true')
+            if (body.language == 'en' and len(message) > 160) or sms_parts(message) > MAX_SMS_PARTS:
                 raise HTTPException(409, 'Provisioned SMS reply syntax exceeds one message. Shorten the keyword.')
             data = dict(design_id=design_id, version=body.version, phone=body.phone, consent=True,
                         request_id=body.request_id, reference=reference, message=message, provider='applink',
+                        language=body.language, sms_parts=sms_parts(message), payment=None, fulfilment=None,
                         status='awaiting_approval', tailor_response=None, created=now(), delivery_events=[])
             session.add(Record(id=key, owner=owner, kind='tailoring_request', payload=json.dumps(data)))
             try:
@@ -162,7 +171,7 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
                 if not existing:
                     raise
                 previous = json.loads(existing.payload)
-                if (previous['design_id'], previous['version'], previous['phone']) != (design_id, body.version, body.phone):
+                if (previous['design_id'], previous['version'], previous['phone'], previous.get('language', 'en')) != (design_id, body.version, body.phone, body.language):
                     raise HTTPException(409, 'Idempotency key conflict.')
                 data = previous
             return dict(id=key, **data)
@@ -182,6 +191,11 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
             raise HTTPException(422, 'Approve the exact SMS recipient and preview first.')
         if not provider.can_send_to(record['phone']):
             raise HTTPException(409, 'Live SMS is disabled, unconfigured, or this recipient lacks operator approval. No SMS was sent.')
+        if get_caas_provider().status()['enabled'] and (record.get('payment') or {}).get('status') != 'paid':
+            raise HTTPException(402, 'Pay for this tailoring brief from your mobile balance before sending. No SMS was sent.')
+        if not record['message'].isascii() and not unicode_enabled():
+            # Checked before the claim so a disabled flag cannot strand the request as `unknown`.
+            raise HTTPException(409, 'Bangla SMS is currently disabled. No SMS was sent.')
         # Atomically claim exactly one attempt before any network traffic. Never
         # retry accepted/unknown/rejected/sending requests with a reused key.
         with lock, Session(engine) as session:
@@ -231,7 +245,8 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
         callback_allowed(request)
         if os.getenv('APPLINK_INBOUND_ENABLED') != 'true':
             raise HTTPException(409, 'Inbound SMS is not provisioned/enabled.')
-        if not secrets.compare_digest(body.applicationId, os.getenv('APPLINK_APPLICATION_ID', '')):
+        expected = os.getenv('APPLINK_APPLICATION_ID', '')
+        if not expected or not secrets.compare_digest(body.applicationId.encode(), expected.encode()):
             raise HTTPException(403, 'Application mismatch.')
         phone = normalize_address(body.sourceAddress)
         text = body.message.strip().upper()
@@ -239,9 +254,9 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
         if keyword and text.startswith(keyword + ' '):
             text = text[len(keyword):].strip()
         # A provisioned route may strip the keyword before forwarding.
-        match = re.fullmatch(r'(ACCEPT|DECLINE)\s+([A-F0-9]{24})', text)
+        match = re.fullmatch(r'(ACCEPT|DECLINE|READY)\s+([A-F0-9]{24})', text)
         if not phone or not match:
-            raise HTTPException(422, 'Expected ACCEPT or DECLINE followed by the request reference.')
+            raise HTTPException(422, 'Expected ACCEPT, DECLINE or READY followed by the request reference.')
         with lock, Session(engine) as session:
             row = session.get(Record, match[2].lower())
             if not row or row.kind != 'tailoring_request':
@@ -249,13 +264,14 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
             data = json.loads(row.payload)
             if data['phone'] != phone or not data.get('provider_message_id'):
                 raise HTTPException(403, 'Sender does not match the SMS recipient.')
-            if data.get('inbound_request_id') == body.requestId:
+            if body.requestId in (data.get('inbound_request_id'), data.get('ready_request_id')):
                 return dict(statusCode='S1000', statusDetail='Success.')
-            if data['tailor_response']:
-                raise HTTPException(409, 'A tailor response is already recorded.')
             # Store normalized intent, not arbitrary inbound message content.
-            data.update(tailor_response='accepted' if match[1] == 'ACCEPT' else 'declined',
-                        responded_at=now(), inbound_request_id=body.requestId)
+            try:
+                apply_tailor_action(data, match[1], 'sms')
+            except ValueError as error:
+                raise HTTPException(409, str(error))
+            data['ready_request_id' if match[1] == 'READY' else 'inbound_request_id'] = body.requestId
             row.payload = json.dumps(data); session.add(row); session.commit()
         return dict(statusCode='S1000', statusDetail='Success.')
 

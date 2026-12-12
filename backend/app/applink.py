@@ -1,17 +1,86 @@
-"""Server-only AppLink SMS contract. No retries, OTP calls, or implicit sending.
+"""Server-only AppLink contracts (SMS, USSD, CaaS). No retries or implicit sending.
 
-Contract: https://dev.applink.com.bd/docs/sms (reviewed 2026-11-25).
+Contracts: https://dev.applink.com.bd/docs/sms, /docs/ussd, /docs/caas
+(SMS reviewed 2026-11-25; USSD and CaaS reviewed 2026-12-12).
 HTTP 200 is not success; S1000 means gateway acceptance, never delivery.
 """
+import ipaddress
+import math
 import os
 import re
+import secrets
 from dataclasses import dataclass
 from typing import Protocol
 
 import httpx
+from fastapi import HTTPException
 
-SMS_URL = 'https://api.applink.com.bd/sms/send'
+API = 'https://api.applink.com.bd'
+SMS_URL = API + '/sms/send'
+USSD_URL = API + '/ussd/send'
+CAAS_DEBIT_URL = API + '/caas/direct/debit'
+CAAS_VERIFY_URL = API + '/caas/otp/verify'
 PHONE = r'\+8801[3-9]\d{8}'
+# Multipart SMS can be billed per part. Cap what a single approved request may cost.
+MAX_SMS_PARTS = 3
+
+
+def sms_parts(message):
+    """GSM-7 is 160 chars (153 per concatenated part); UCS-2 (Bangla) is 70 (67)."""
+    single, multi = (160, 153) if message.isascii() else (70, 67)
+    return 1 if len(message) <= single else math.ceil(len(message) / multi)
+
+
+def unicode_enabled():
+    # AppLink does not document Unicode SMS. Enable only after AppLink confirms it.
+    return os.getenv('APPLINK_SMS_UNICODE') == 'true'
+
+
+def _post(transport, url, payload):
+    """One HTTPS POST: fixed destination, verified TLS, no redirects/proxies/retries."""
+    with httpx.Client(transport=transport, timeout=httpx.Timeout(20, connect=10),
+                      trust_env=False, follow_redirects=False) as client:
+        response = client.post(url, json=payload, headers={'Content-Type': 'application/json;charset=utf-8'})
+        response.raise_for_status()
+        body = response.json()
+    return body if isinstance(body, dict) else None
+
+
+def callback_peer(request):
+    # Behind a hosting proxy (e.g. Render) the socket peer is the proxy. With
+    # APPLINK_TRUSTED_PROXY_HOPS=N, take the Nth X-Forwarded-For entry from the
+    # right: entries appended by our own proxies. Left entries are client-
+    # controlled and never trusted. Default 0 uses the socket peer.
+    try:
+        hops = max(0, int(os.getenv('APPLINK_TRUSTED_PROXY_HOPS', '0')))
+    except ValueError:
+        hops = 0
+    if not hops:
+        return request.client.host
+    chain = [part.strip() for part in request.headers.get('X-Forwarded-For', '').split(',') if part.strip()]
+    return chain[-hops] if len(chain) >= hops else None
+
+
+def callback_allowed(request):
+    # AppLink docs specify no HMAC signature. Require both a source-IP allowlist
+    # and a long shared secret. AppLink cannot add headers, so the secret may be
+    # embedded in the registered callback URL as ?token=...
+    secret = os.getenv('APPLINK_CALLBACK_TOKEN', '')
+    networks = os.getenv('APPLINK_CALLBACK_ALLOWED_IPS', '').split(',')
+    try:
+        peer = ipaddress.ip_address(callback_peer(request))
+        permitted = any(peer in ipaddress.ip_network(n.strip()) for n in networks if n.strip())
+    except (ValueError, AttributeError, TypeError):
+        peer, permitted = None, False
+    supplied = request.headers.get('X-Applink-Callback-Token') or request.query_params.get('token', '')
+    if len(secret) < 32 or not permitted or not secrets.compare_digest(secret.encode(), supplied.encode()):
+        # Log the peer (never the token) so operators can confirm AppLink's source IP.
+        print(f'AppLink callback rejected: peer={peer} ip_permitted={permitted}', flush=True)
+        raise HTTPException(403, 'Callback ingress is not authorized.')
+
+
+def allowlist(name):
+    return {n.strip() for n in os.getenv(name, '').split(',') if normalize_address(n.strip()) == n.strip()}
 
 
 def normalize_address(value):
@@ -43,8 +112,7 @@ class ApplinkSmsProvider:
         self.application_id = os.getenv('APPLINK_APPLICATION_ID', '')
         self.password = os.getenv('APPLINK_PASSWORD', '')
         self.source = os.getenv('APPLINK_SOURCE_ADDRESS', '')
-        self.recipients = {number.strip() for number in os.getenv('APPLINK_ALLOWED_RECIPIENTS', '').split(',')
-                           if normalize_address(number.strip()) == number.strip()}
+        self.recipients = allowlist('APPLINK_ALLOWED_RECIPIENTS')
 
     def status(self):
         missing = [name for name, value in [('APPLINK_APPLICATION_ID', self.application_id),
@@ -54,7 +122,8 @@ class ApplinkSmsProvider:
                     can_send=enabled and not missing, missing=missing,
                     reason='Live SMS requires operator approval and APPLINK_SMS_ENABLED=true.' if not enabled
                     else ('Server credentials are missing.' if missing else 'Configured; provisioning and delivery remain unverified.'),
-                    endpoint=SMS_URL, live_verified=False)
+                    endpoint=SMS_URL, live_verified=False, unicode_enabled=unicode_enabled(),
+                    max_parts=MAX_SMS_PARTS)
 
     def can_send_to(self, phone):
         return self.status()['can_send'] and phone in self.recipients
@@ -62,20 +131,16 @@ class ApplinkSmsProvider:
     def send(self, phone, message):
         if not self.can_send_to(phone):
             raise PermissionError('Live SMS is disabled or unconfigured.')
-        if normalize_address(phone) != phone or not message.isascii() or not 1 <= len(message) <= 160:
+        if (normalize_address(phone) != phone or not message or sms_parts(message) > MAX_SMS_PARTS
+                or (not message.isascii() and not unicode_enabled())):
             raise ValueError('Invalid single-recipient SMS.')
         payload = dict(version='1.0', applicationId=self.application_id, password=self.password,
                        message=message, destinationAddresses=['tel:' + phone], deliveryStatusRequest='1', encoding='0')
         if self.source:
             payload['sourceAddress'] = self.source
         try:
-            # Fixed HTTPS destination, verified TLS, no redirects/proxies/retries.
-            with httpx.Client(transport=self.transport, timeout=httpx.Timeout(20, connect=10),
-                              trust_env=False, follow_redirects=False) as client:
-                response = client.post(SMS_URL, json=payload, headers={'Content-Type': 'application/json;charset=utf-8'})
-                response.raise_for_status()
-                body = response.json()
-            if not isinstance(body, dict):
+            body = _post(self.transport, SMS_URL, payload)
+            if body is None:
                 return SmsResult('unknown')
             code = body.get('statusCode')
             if isinstance(code, str) and re.fullmatch(r'E\d{4}', code):
@@ -102,3 +167,121 @@ class ApplinkSmsProvider:
 
 def get_sms_provider() -> SmsProvider:
     return ApplinkSmsProvider()
+
+
+def _code(body):
+    code = body.get('statusCode') if isinstance(body, dict) else None
+    return code if isinstance(code, str) and re.fullmatch(r'[SPE]\d{4}', code) else None
+
+
+class ApplinkUssdProvider:
+    """Outbound half of a USSD session. The gateway pushes subscriber input to us."""
+
+    def __init__(self, transport=None):
+        self.transport = transport
+        self.application_id = os.getenv('APPLINK_APPLICATION_ID', '')
+        self.password = os.getenv('APPLINK_PASSWORD', '')
+
+    def enabled(self):
+        return os.getenv('APPLINK_USSD_ENABLED') == 'true' and bool(self.application_id and self.password)
+
+    def send(self, session_id, phone, message, final):
+        """Returns the gateway status code, or None when the outcome is unknown."""
+        if not self.enabled() or normalize_address(phone) != phone or not message.isascii():
+            raise PermissionError('USSD is disabled or the reply is invalid.')
+        payload = dict(version='1.0', applicationId=self.application_id, password=self.password,
+                       message=message[:160], sessionId=session_id,
+                       ussdOperation='mt-fin' if final else 'mt-cont',
+                       destinationAddress='tel:' + phone, encoding='440')
+        try:
+            return _code(_post(self.transport, USSD_URL, payload))
+        except (httpx.HTTPError, ValueError, TypeError):
+            return None
+
+
+def get_ussd_provider():
+    return ApplinkUssdProvider()
+
+
+@dataclass(frozen=True)
+class ChargeResult:
+    status: str  # otp_sent | paid | rejected | unknown
+    code: str | None = None
+    reference: str | None = None
+    internal_id: str | None = None
+
+
+class ApplinkCaasProvider:
+    """Charging as a Service: direct debit with subscriber OTP confirmation.
+
+    AppLink publishes no CaaS status-code table. Only S (success), P (pending)
+    and E (error) prefixes are interpreted; anything else is `unknown` and is
+    never retried automatically.
+    """
+
+    def __init__(self, transport=None):
+        self.transport = transport
+        self.application_id = os.getenv('APPLINK_APPLICATION_ID', '')
+        self.password = os.getenv('APPLINK_PASSWORD', '')
+        self.payers = allowlist('APPLINK_CAAS_ALLOWED_PAYERS')
+
+    def price(self):
+        raw = os.getenv('APPLINK_CAAS_PRICE_BDT', '').strip()
+        return raw if re.fullmatch(r'\d{1,3}\.\d{2}', raw) and float(raw) > 0 else None
+
+    def status(self):
+        enabled = os.getenv('APPLINK_CAAS_ENABLED') == 'true'
+        configured = bool(self.application_id and self.password and self.payers and self.price())
+        return dict(enabled=enabled, configured=configured, can_charge=enabled and configured,
+                    price=self.price(), currency='BDT')
+
+    def can_charge(self, phone):
+        return self.status()['can_charge'] and phone in self.payers
+
+    @staticmethod
+    def subscriber(phone):
+        return 'tel:' + phone.removeprefix('+')
+
+    def debit(self, phone, external_id, amount):
+        if not self.can_charge(phone) or amount != self.price():
+            raise PermissionError('Charging is disabled, unconfigured, or this payer is not approved.')
+        payload = dict(applicationId=self.application_id, password=self.password, externalTrxId=external_id,
+                       amount=amount, paymentInstrumentName=os.getenv('APPLINK_CAAS_INSTRUMENT', 'Mobile Account'),
+                       subscriberId=self.subscriber(phone), Currency='BDT')
+        try:
+            body = _post(self.transport, CAAS_DEBIT_URL, payload)
+        except (httpx.HTTPError, ValueError, TypeError):
+            return ChargeResult('unknown')
+        code = _code(body)
+        if code is None:
+            return ChargeResult('unknown')
+        if code.startswith('E'):
+            return ChargeResult('rejected', code)
+        reference = body.get('requestCorrelator')
+        internal = body.get('internalTrxId')
+        valid = lambda v: isinstance(v, str) and bool(re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}', v))
+        if code.startswith('P') and valid(reference):
+            return ChargeResult('otp_sent', code, reference, internal if valid(internal) else None)
+        if code == 'S1000':
+            return ChargeResult('paid', code, reference if valid(reference) else None,
+                                internal if valid(internal) else None)
+        return ChargeResult('unknown', code)
+
+    def verify(self, phone, reference, otp):
+        if not self.can_charge(phone):
+            raise PermissionError('Charging is disabled or this payer is not approved.')
+        payload = dict(applicationId=self.application_id, password=self.password, referenceNo=reference,
+                       otp=otp, sourceAddress=self.subscriber(phone))
+        try:
+            code = _code(_post(self.transport, CAAS_VERIFY_URL, payload))
+        except (httpx.HTTPError, ValueError, TypeError):
+            return ChargeResult('unknown')
+        if code == 'S1000':
+            return ChargeResult('paid', code)
+        if code and code.startswith('E'):
+            return ChargeResult('rejected', code)
+        return ChargeResult('unknown', code)
+
+
+def get_caas_provider():
+    return ApplinkCaasProvider()

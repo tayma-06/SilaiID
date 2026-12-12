@@ -212,7 +212,10 @@ class LocalLlamaVisionProvider(RemoteQwenVisionProvider):
     def __init__(self, transport=None):
         super().__init__(transport)
         self.url = os.getenv('VISION_LOCAL_URL', 'http://127.0.0.1:8010/v1/chat/completions')
-        self.model = 'ggml-org/Qwen2.5-VL-3B-Instruct-GGUF:Q4_K_M'
+        # 3B (default, verified) is research-licensed; 7B is Apache-2.0. Must match the
+        # --alias of backend/scripts/start_local_vision.ps1 -Model <size>.
+        size = os.getenv('VISION_LOCAL_MODEL', '3B').upper()
+        self.model = f"ggml-org/Qwen2.5-VL-{size if size in ('3B', '7B') else '3B'}-Instruct-GGUF:Q4_K_M"
         self.token = ''
 
     def status(self):
