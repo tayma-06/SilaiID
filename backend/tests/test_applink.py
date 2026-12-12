@@ -183,3 +183,31 @@ def test_restart_preserves_uncertain_attempt_and_original_confirmed_snapshot(set
     assert saved['status']=='unknown' and saved['interrupted']
     client.post(f"/api/v1/tailoring-requests/{record['id']}/send",headers=h,json={'approved':True})
     assert not calls
+
+
+def test_callback_behind_proxy_uses_trusted_hop_and_query_token(setup,monkeypatch):
+    h,_,_,create=setup;record=create().json();_,p=gateway(monkeypatch)
+    client.post(f"/api/v1/tailoring-requests/{record['id']}/send",headers=h,json={'approved':True})
+    token=callbacks(monkeypatch)['X-Applink-Callback-Token']
+    monkeypatch.setenv('APPLINK_CALLBACK_ALLOWED_IPS','203.0.113.7/32')
+    body=dict(destinationAddress='tel:'+PHONE,timeStamp='20261125120000',requestId=p.mock_message_id,deliveryStatus='DELIVERED')
+    url='/api/v1/applink/sms/report?token='+token
+    # Without trusted hops the proxy socket peer is checked, not the forwarded caller.
+    assert client.post(url,headers={'X-Forwarded-For':'203.0.113.7'},json=body).status_code==403
+    monkeypatch.setenv('APPLINK_TRUSTED_PROXY_HOPS','1')
+    assert client.post(url,headers={'X-Forwarded-For':'203.0.113.7'},json=body).json()['statusCode']=='S1000'
+    # A client-supplied leftmost entry cannot impersonate the allowlisted gateway.
+    assert client.post(url,headers={'X-Forwarded-For':'203.0.113.7, 198.51.100.9'},json=body).status_code==403
+    assert client.post(url,json=body).status_code==403
+    assert client.post('/api/v1/applink/sms/report?token=wrong',headers={'X-Forwarded-For':'203.0.113.7'},json=body).status_code==403
+    assert client.post('/api/v1/applink/sms/report?token=%C3%A9',headers={'X-Forwarded-For':'203.0.113.7'},json=body).status_code==403
+
+
+def test_health_reports_sms_readiness_without_secret_names(setup,monkeypatch):
+    health=client.get('/api/v1/health').json()
+    assert health['sms_provider']=='applink' and health['sms_enabled'] is False and health['sms_configured'] is False
+    assert 'missing' not in health and 'APPLINK' not in json.dumps(health)
+    monkeypatch.setenv('APPLINK_APPLICATION_ID','APP_TEST');monkeypatch.setenv('APPLINK_PASSWORD','x')
+    monkeypatch.setenv('APPLINK_ALLOWED_RECIPIENTS',PHONE);monkeypatch.setenv('APPLINK_SMS_ENABLED','true')
+    health=client.get('/api/v1/health').json()
+    assert health['sms_configured'] is True and health['sms_enabled'] is True

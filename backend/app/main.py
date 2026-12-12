@@ -17,6 +17,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from sqlmodel import SQLModel, Session, create_engine, select, Field as SQLField
 from .vision import get_vision_provider
+from .applink import get_sms_provider
 from .vision_api import install_vision_routes
 from .tailoring_api import install_tailoring_routes
 from .beauty_api import install_beauty_routes
@@ -106,7 +107,11 @@ def auth(action: Literal['register', 'login'], body: Credentials):
         return {'token': token, 'name': json.loads(account.payload)['name']}
 
 @app.get('/api/v1/health')
-def health(): return {'status': 'ok', 'ai_provider': get_vision_provider().status().provider, 'sms_provider': 'simulation'}
+def health():
+    # Public endpoint: report readiness flags only, never which secrets are missing.
+    sms = get_sms_provider().status()
+    return {'status': 'ok', 'ai_provider': get_vision_provider().status().provider,
+            'sms_provider': sms['provider'], 'sms_configured': sms['configured'], 'sms_enabled': sms['enabled']}
 
 @app.post('/api/v1/session/logout')
 def logout(owner: Owner, authorization: Annotated[str, Header()]):

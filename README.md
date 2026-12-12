@@ -89,6 +89,12 @@ The Next.js app deploys to Vercel; the FastAPI backend deploys to Render as a Do
    - If free Postgres is unavailable in your region, create a database on Neon/Supabase and set `DATABASE_URL` to its `postgresql://...` URL (the app rewrites it to the psycopg driver).
 3. **Frontend (Vercel):** Dashboard → **Add New → Project** → import the repo → set **Root Directory** = `frontend` → add env `API_URL=https://silaiid-api.onrender.com` → Deploy. The build runs `setup:beauty-assets` to fetch the MediaPipe model into `public/`. Vercel proxies `/api/*` through a rewrite, so no CORS setup is needed.
 
+4. **AppLink live SMS (Render):**
+   - Render service → **Connect → Outbound** lists the outbound IP ranges. Add them in the AppLink developer portal under the application's **Allowed Host Address(es)**.
+   - At Blueprint apply, Render prompts for `APPLINK_APPLICATION_ID`, `APPLINK_PASSWORD`, `APPLINK_ALLOWED_RECIPIENTS` (exact consenting `+8801…` test numbers) and optionally `APPLINK_SOURCE_ADDRESS`. Keep `APPLINK_SMS_ENABLED=false` until the approved live test, then set it to `true`.
+   - `GET /api/v1/health` reports `sms_configured` and `sms_enabled` (no secret names) so you can confirm the config without signing in.
+   - Optional delivery reports: set `APPLINK_CALLBACK_TOKEN` (32+ random chars) and `APPLINK_CALLBACK_ALLOWED_IPS` (AppLink's source CIDRs), then register `https://<service>.onrender.com/api/v1/applink/sms/report?token=<token>` with AppLink. `APPLINK_TRUSTED_PROXY_HOPS=1` makes the IP check use Render's forwarded client address. A rejected callback logs the observed peer IP in Render logs; if it shows a proxy address rather than AppLink's, set the value to `2`.
+
 Cloud notes: `render.yaml` sets `VISION_PROVIDER=manual` and `TRYON_RESEARCH_ENABLED=false`, so AI/try-on features degrade to manual editing (no GPU). To use a GPU endpoint, set `VISION_PROVIDER=remote` and `VISION_REMOTE_URL` on Render. Changing `API_URL` later requires a Vercel redeploy (rewrites are compiled at build). The Vercel proxy may constrain very large (>4.5 MB) uploads.
 
 ## Verify

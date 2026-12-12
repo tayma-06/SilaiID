@@ -78,18 +78,35 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
     def all_requests(session):
         return session.exec(select(Record).where(Record.kind == 'tailoring_request')).all()
 
+    def callback_peer(request):
+        # Behind a hosting proxy (e.g. Render) the socket peer is the proxy. With
+        # APPLINK_TRUSTED_PROXY_HOPS=N, take the Nth X-Forwarded-For entry from the
+        # right: entries appended by our own proxies. Left entries are client-
+        # controlled and never trusted. Default 0 uses the socket peer.
+        try:
+            hops = max(0, int(os.getenv('APPLINK_TRUSTED_PROXY_HOPS', '0')))
+        except ValueError:
+            hops = 0
+        if not hops:
+            return request.client.host
+        chain = [part.strip() for part in request.headers.get('X-Forwarded-For', '').split(',') if part.strip()]
+        return chain[-hops] if len(chain) >= hops else None
+
     def callback_allowed(request):
-        # AppLink docs specify no HMAC signature. Require a protected ingress,
-        # not a made-up provider signature. Gateway injects token after IP checks.
+        # AppLink docs specify no HMAC signature. Require both a source-IP allowlist
+        # and a long shared secret. AppLink cannot add headers, so the secret may be
+        # embedded in the registered callback URL as ?token=...
         secret = os.getenv('APPLINK_CALLBACK_TOKEN', '')
         networks = os.getenv('APPLINK_CALLBACK_ALLOWED_IPS', '').split(',')
         try:
-            peer = ipaddress.ip_address(request.client.host)
+            peer = ipaddress.ip_address(callback_peer(request))
             permitted = any(peer in ipaddress.ip_network(n.strip()) for n in networks if n.strip())
-        except (ValueError, AttributeError):
-            permitted = False
-        supplied = request.headers.get('X-Applink-Callback-Token', '')
-        if len(secret) < 32 or not permitted or not secrets.compare_digest(secret, supplied):
+        except (ValueError, AttributeError, TypeError):
+            peer, permitted = None, False
+        supplied = request.headers.get('X-Applink-Callback-Token') or request.query_params.get('token', '')
+        if len(secret) < 32 or not permitted or not secrets.compare_digest(secret.encode(), supplied.encode()):
+            # Log the peer (never the token) so operators can confirm AppLink's source IP.
+            print(f'AppLink callback rejected: peer={peer} ip_permitted={permitted}', flush=True)
             raise HTTPException(403, 'Callback ingress is not authorized.')
 
     @app.get('/api/v1/sms/status')
