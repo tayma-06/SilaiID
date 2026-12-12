@@ -11,7 +11,9 @@ function facePoints(): {x:number;y:number;z:number}[] {
 vi.mock('../app/lib/faceLandmarker',()=>({detectFace:vi.fn(async()=>facePoints())}));
 
 function context(){
- const calls={clearRect:vi.fn(),drawImage:vi.fn(),fillRect:vi.fn(),save:vi.fn(),restore:vi.fn()};
+ const calls={clearRect:vi.fn(),drawImage:vi.fn(),fillRect:vi.fn(),save:vi.fn(),restore:vi.fn(),
+  beginPath:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),bezierCurveTo:vi.fn(),closePath:vi.fn(),
+  clip:vi.fn(),createLinearGradient:()=>({addColorStop:vi.fn()})};
  return Object.assign(calls,{globalAlpha:1,fillStyle:''});
 }
 
@@ -50,6 +52,7 @@ test('drape renderer preserves the face and draws a second color only in compari
  ctx.fillRect.mockClear();
  drawDrape(ctx as unknown as CanvasRenderingContext2D,image,600,800,'#F4B43A','#6495ED',facePoints(),true,true);
  expect(ctx.drawImage).toHaveBeenCalledTimes(3);
+ expect(ctx.clip).toHaveBeenCalledTimes(2);
  expect(ctx.fillRect.mock.calls.length).toBeGreaterThan(plainFills);
 });
 

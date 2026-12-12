@@ -3,7 +3,21 @@ import {afterEach,expect,test,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import BeautyStudio from '../app/components/BeautyStudio';
 import {detectFace} from '../app/lib/faceLandmarker';
-import {DEFAULT_EFFECTS,drawMakeup} from '../app/lib/makeup';
+import {DEFAULT_EFFECTS,drawMakeup,landmarkRegions} from '../app/lib/makeup';
+import sample from '../app/lib/samplePortrait.json';
+
+test('lipstick follows the sample mouth and eyeshadow stays above both eyes',()=>{
+ const regions=landmarkRegions(sample.map(([x,y])=>({x,y})),1000,1000);
+ for(const point of [...regions.lips,...regions.mouth]){
+   expect(point.x).toBeGreaterThan(410);
+   expect(point.x).toBeLessThan(615);
+   expect(point.y).toBeGreaterThan(570);
+   expect(point.y).toBeLessThan(655);
+ }
+ for(const lid of Object.values(regions.eyeshadow)){
+   expect(Math.max(...lid.map(point=>point.y))).toBeLessThan(420);
+ }
+});
 
 function facePoints(): {x:number;y:number;z:number}[] {
  return Array.from({length:478},(_,index)=>({x:0.12+(index%50)/500,y:0.1+Math.floor(index/50)/100,z:0}));

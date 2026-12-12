@@ -6,6 +6,7 @@ import { COLOR_CAVEAT, FAMILIES, PALETTES, SUBTYPES, comparisonPair, familyOf } 
 import { drawDrape } from '../lib/personalColor';
 import type { PaletteColor, Subtype } from '../lib/personalColor';
 import type { Point } from '../lib/makeup';
+import usePortraitPreview from './usePortraitPreview';
 
 type Item = Record<string, any>;
 type Api = (path: string, method?: string, data?: any, raw?: boolean) => Promise<any>;
@@ -47,6 +48,7 @@ export default function PersonalColorStudio({ api, token, onAuth, onTryBeauty, o
   const [source, setSource] = useState<HTMLImageElement | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
   const [landmarks, setLandmarks] = useState<Point[]>([]);
+  const { image, points, label } = usePortraitPreview(source, landmarks);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,15 +82,16 @@ export default function PersonalColorStudio({ api, token, onAuth, onTryBeauty, o
 
   useEffect(() => {
     const element = canvas.current;
-    if (!element || !source) return;
-    const width = Math.min(source.naturalWidth || 900, 1200);
-    const height = Math.min(source.naturalHeight || 900, 900);
+    if (!element || !image) return;
+    const scale = Math.min(1, 1200 / image.naturalWidth, 900 / image.naturalHeight);
+    const width = Math.round(image.naturalWidth * scale) * (compare && showDrape ? 2 : 1);
+    const height = Math.round(image.naturalHeight * scale);
     element.width = width;
     element.height = height;
     const context = element.getContext('2d');
     if (!context) { setError('This browser cannot draw the drape preview.'); return; }
-    drawDrape(context, source, width, height, drapeColor, compareColor, landmarks, compare, showDrape);
-  }, [source, landmarks, drapeColor, compareColor, compare, showDrape]);
+    drawDrape(context, image, width, height, drapeColor, compareColor, points, compare && showDrape, showDrape);
+  }, [image, points, drapeColor, compareColor, compare, showDrape]);
 
   async function loadPhoto(record: Item, detect: boolean): Promise<void> {
     if (sourceUrl) URL.revokeObjectURL(sourceUrl);
@@ -110,9 +113,9 @@ export default function PersonalColorStudio({ api, token, onAuth, onTryBeauty, o
         const detected = await detectFace(image);
         if (detected.length >= 10) {
           setLandmarks(detected);
-          setStatus(`${detected.length} landmarks detected on this device; drapes are aligned to your face.`);
+          setStatus(`${detected.length} landmarks detected on this device. Drapes are aligned to your face.`);
         } else {
-          setStatus('No face landmarks detected. Color drapes are centred; try daylight guidance for a better preview.');
+          setStatus('No face landmarks detected. Drapes are centered. Try a photo taken in daylight.');
         }
       } catch {
         setStatus('Landmark detection unavailable. Color drapes are centred and remain usable.');
@@ -140,14 +143,25 @@ export default function PersonalColorStudio({ api, token, onAuth, onTryBeauty, o
     }
   }
 
+  function selectDrape(hex: string): void {
+    setDrapeColor(hex);
+    setShowDrape(true);
+  }
+
+  function selectComparison(hex: string): void {
+    setCompareColor(hex);
+    setCompare(true);
+    setShowDrape(true);
+  }
+
   function chooseSubtype(next: Subtype): void {
     const palette = PALETTES[next];
     const overlapping = favorites.filter(hex => palette.colors.some(color => color.hex === hex));
     setSubtype(next);
     setFamily(palette.family);
-    setDrapeColor(palette.colors[0].hex);
+    selectDrape(palette.colors[0].hex);
     setFavorites(overlapping.length ? overlapping : [palette.colors[0].hex]);
-    setStatus(`${next} selected. Tap any swatch to place it around your face.`);
+    setStatus(`${next} selected. Tap a swatch to preview it.`);
   }
 
   function toggleFavorite(color: PaletteColor): void {
@@ -213,19 +227,28 @@ export default function PersonalColorStudio({ api, token, onAuth, onTryBeauty, o
   const palette = PALETTES[subtype];
   const secondPalette = PALETTES[compareSubtype];
   const axes = ['warm-cool', 'light-deep', 'soft-bright'] as const;
+  const selected = palette.colors.find(color => color.hex === drapeColor);
+  const currentName = selected?.name ?? axes.flatMap(axis => {
+    const { left, right } = comparisonPair(axis);
+    return [left, right];
+  }).find(color => color.hex === drapeColor)?.name ?? drapeColor;
+  const secondName = secondPalette.colors.find(color => color.hex === compareColor)?.name ?? compareColor;
+  const previewLabel = showDrape
+    ? `${label} with ${compare ? currentName + ' and ' + secondName + ' drapes side by side' : currentName + ' drape'}`
+    : `${label} without a drape`;
 
   return <div className="color-view">
-    <div className="page-heading"><div><div className="eyebrow">YOUR PERSONAL COLOR WORKSPACE</div><h1>Color, <em>your way.</em></h1><p>Drape documented seasonal palettes around your own photograph. Choose what you love; this is styling exploration, not a verdict on your undertone.</p></div><span className="pill"><ShieldCheck size={14}/> PRIVATE · NO AUTOMATIC CLASSIFICATION</span></div>
+    <div className="page-heading"><div><div className="eyebrow">Seasonal palettes</div><h1>Personal <em>Color</em></h1><p>Try a color on the sample or your own selfie. Compare two shades side by side.</p></div><span className="pill"><ShieldCheck size={14}/> No automatic classification</span></div>
     <div className="color-grid">
       <section className="color-stage">
-        <div className="color-toolbar"><span className="preview-label">YOUR PHOTO</span><div className="beauty-toggle" role="group" aria-label="Drape comparison"><button aria-pressed={showDrape} onClick={()=>setShowDrape(true)}>Drape</button><button aria-pressed={!showDrape} onClick={()=>setShowDrape(false)}><Eye size={14}/> Plain photo</button></div></div>
+        <div className="color-toolbar"><span className="preview-label">{label}</span><div className="beauty-toggle" role="group" aria-label="Drape comparison"><button aria-pressed={showDrape} onClick={()=>setShowDrape(true)}>Drape</button><button aria-pressed={!showDrape} onClick={()=>setShowDrape(false)}><Eye size={14}/> Plain photo</button></div></div>
         <div className="color-canvas-wrap">
-          {source ? <canvas ref={canvas} className="color-canvas" role="img" aria-label={`Color drape preview using ${subtype} palette`}/> : <div className="beauty-empty"><ImageIcon size={34}/><h3>Choose a private selfie</h3><p>Upload a new photo or select one you already saved in Beauty Studio.</p></div>}
+          {image ? <canvas key={label} ref={canvas} className="color-canvas" role="img" aria-label={previewLabel}/> : <div className="beauty-empty"><ImageIcon size={34}/><h3>Try a selfie</h3><p>Upload a new photo or choose one from Beauty Studio.</p></div>}
           {busy&&<div className="beauty-loading" role="status">Working…</div>}
         </div>
         <div className="color-guidance"><strong>For a fairer comparison</strong><span>Daylight · bare face · hair back · neutral background · no heavy filter</span></div>
         <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event=>{const file=event.target.files?.[0];if(file)void upload(file);event.target.value='';}}/>
-        <div className="beauty-actions"><button className="primary" disabled={busy} onClick={()=>fileInput.current?.click()}><Upload size={16}/>{source?'Change selfie':'Upload selfie'}</button>{photo&&<button className="secondary" disabled={busy} onClick={()=>void loadPhoto({id:photo.id},true)}>Reload photo</button>}</div>
+        <div className="beauty-actions"><button className="primary" disabled={busy} onClick={()=>token ? fileInput.current?.click() : onAuth()}><Upload size={16}/>{source?'Change selfie':'Upload selfie'}</button>{photo&&<button className="secondary" disabled={busy} onClick={()=>void loadPhoto({id:photo.id},true)}>Reload photo</button>}</div>
         {!!photos.length&&<div className="color-photo-strip" role="group" aria-label="Existing private selfies">{photos.map(item=><button key={item.id} title="Use this private selfie" aria-label={`Use saved selfie ${item.name||item.id}`} className={photo?.id===item.id?'chosen':''} onClick={()=>void loadPhoto({id:item.id},true)}><PrivatePhoto id={item.id} alt="Saved private selfie" load={loadPhotoBlob}/></button>)}</div>}
         {status&&<p className="beauty-status" role="status">{status}</p>}
         {error&&<p className="beauty-error" role="alert">{error}</p>}
@@ -236,17 +259,17 @@ export default function PersonalColorStudio({ api, token, onAuth, onTryBeauty, o
         <div className="color-families" role="group" aria-label="Color family">{FAMILIES.map(item=><button key={item} aria-pressed={family===item} className={family===item?'chosen':''} onClick={()=>{setFamily(item);const first=SUBTYPES.find(value=>PALETTES[value].family===item)!;chooseSubtype(first);}}>{item}</button>)}</div>
         <div className="color-subtypes" role="group" aria-label="Seasonal subtype">{SUBTYPES.filter(value=>PALETTES[value].family===family).map(value=><button key={value} aria-pressed={subtype===value} className={subtype===value?'chosen':''} onClick={()=>chooseSubtype(value)}>{value}</button>)}</div>
         <div className="color-palette-meta"><b>{subtype}</b><span>{palette.traits}</span></div>
-        <div className="color-swatches" role="group" aria-label={`${subtype} drape colors`}>{palette.colors.map(color=><button key={color.hex} title={`${color.name} ${color.hex}`} aria-label={`Drape color ${color.name}`} aria-pressed={drapeColor===color.hex} className={drapeColor===color.hex?'chosen':''} onClick={()=>{setDrapeColor(color.hex);setCompare(false);}}><span style={{background:color.hex}}/><small>{color.name}</small></button>)}</div>
-        <button className="secondary full" aria-pressed={favorites.includes(drapeColor)} onClick={()=>toggleFavorite(palette.colors.find(color=>color.hex===drapeColor)!)}><Star size={15}/> {favorites.includes(drapeColor)?'Remove from favorites':'Add current color to favorites'}</button>
+        <div className="color-swatches" role="group" aria-label={`${subtype} drape colors`}>{palette.colors.map(color=><button key={color.hex} title={`${color.name} ${color.hex}`} aria-label={`Drape color ${color.name}`} aria-pressed={drapeColor===color.hex} className={drapeColor===color.hex?'chosen':''} onClick={()=>selectDrape(color.hex)}><span style={{background:color.hex}}/><small>{color.name}</small></button>)}</div>
+        <button className="secondary full" disabled={!selected} aria-pressed={favorites.includes(drapeColor)} onClick={()=>selected && toggleFavorite(selected)}><Star size={15}/> {!selected?'Choose a palette color to favorite':favorites.includes(drapeColor)?'Remove from favorites':'Add current color to favorites'}</button>
         <hr/>
         <div className="eyebrow">COMPARE TWO PALETTES</div>
-        <label className="color-switch"><input type="checkbox" aria-label="Compare two palettes" checked={compare} onChange={event=>setCompare(event.target.checked)}/> Show side-by-side drapes</label>
-        <label>Second palette<select aria-label="Second palette" value={compareSubtype} onChange={event=>{const next=event.target.value as Subtype;setCompareSubtype(next);setCompareColor(PALETTES[next].colors[0].hex);}}>{SUBTYPES.map(value=><option key={value}>{value}</option>)}</select></label>
-        <div className="color-swatches compact" role="group" aria-label="Second palette drape colors">{secondPalette.colors.slice(0,6).map(color=><button key={color.hex} title={`${color.name} ${color.hex}`} aria-label={`Comparison color ${color.name}`} aria-pressed={compareColor===color.hex} className={compareColor===color.hex?'chosen':''} onClick={()=>{setCompareColor(color.hex);setCompare(true);}}><span style={{background:color.hex}}/></button>)}</div>
+        <label className="color-switch"><input type="checkbox" aria-label="Compare two palettes" checked={compare} onChange={event=>{setCompare(event.target.checked);setShowDrape(true);}}/> Show side-by-side drapes</label>
+        <label>Second palette<select aria-label="Second palette" value={compareSubtype} onChange={event=>{const next=event.target.value as Subtype;setCompareSubtype(next);selectComparison(PALETTES[next].colors[0].hex);}}>{SUBTYPES.map(value=><option key={value}>{value}</option>)}</select></label>
+        <div className="color-swatches compact" role="group" aria-label="Second palette drape colors">{secondPalette.colors.slice(0,6).map(color=><button key={color.hex} title={`${color.name} ${color.hex}`} aria-label={`Comparison color ${color.name}`} aria-pressed={compareColor===color.hex} className={compareColor===color.hex?'chosen':''} onClick={()=>selectComparison(color.hex)}><span style={{background:color.hex}}/></button>)}</div>
         <hr/>
         <div className="eyebrow">GUIDED COMPARISONS</div>
         <p className="color-note">Choose what you see. No score or undertone classification is calculated.</p>
-        {axes.map(axis=>{const pair=comparisonPair(axis);return <div className="color-comparison" key={axis}><div className="color-comparison-pair"><button aria-label={`${axis} ${pair.left.name}`} aria-pressed={choices[axis]===pair.left.hex} className={choices[axis]===pair.left.hex?'chosen':''} onClick={()=>{setChoices(current=>({...current,[axis]:pair.left.hex}));setDrapeColor(pair.left.hex);}} style={{background:pair.left.hex}} title={pair.left.name}/><span>{pair.label}</span><button aria-label={`${axis} ${pair.right.name}`} aria-pressed={choices[axis]===pair.right.hex} className={choices[axis]===pair.right.hex?'chosen':''} onClick={()=>{setChoices(current=>({...current,[axis]:pair.right.hex}));setDrapeColor(pair.right.hex);}} style={{background:pair.right.hex}} title={pair.right.name}/></div></div>;})}
+        {axes.map(axis=>{const pair=comparisonPair(axis);return <div className="color-comparison" key={axis}><div className="color-comparison-pair"><button aria-label={`${axis} ${pair.left.name}`} aria-pressed={choices[axis]===pair.left.hex} className={choices[axis]===pair.left.hex?'chosen':''} onClick={()=>{setChoices(current=>({...current,[axis]:pair.left.hex}));selectDrape(pair.left.hex);}} style={{background:pair.left.hex}} title={pair.left.name}/><span>{pair.label}</span><button aria-label={`${axis} ${pair.right.name}`} aria-pressed={choices[axis]===pair.right.hex} className={choices[axis]===pair.right.hex?'chosen':''} onClick={()=>{setChoices(current=>({...current,[axis]:pair.right.hex}));selectDrape(pair.right.hex);}} style={{background:pair.right.hex}} title={pair.right.name}/></div></div>;})}
         <hr/>
         <div className="eyebrow">SAVE YOUR PREFERENCES</div>
         <label>Notes<textarea maxLength={500} value={notes} placeholder="Colors I feel confident in…" onChange={event=>setNotes(event.target.value)}/></label>
