@@ -109,7 +109,8 @@ def apply_event(engine, Record, event, timestamp):
             return
         data = json.loads(row.payload) if row else dict(subscriber_id=subscriber, events=[])
         events = list(data.get('events', []))
-        if any(item.get('status') == event.status and item.get('timestamp') == event.timeStamp for item in events):
+        if any(item.get('status') == event.status and item.get('timestamp') == event.timeStamp
+               and item.get('frequency') == event.frequency for item in events):
             return
         events.append(dict(status=event.status, timestamp=event.timeStamp,
                            frequency=event.frequency, received_at=now()))

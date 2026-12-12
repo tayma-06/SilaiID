@@ -62,6 +62,8 @@ def install_subscription_routes(app, Owner, put, engine, Record):
         with lock, Session(engine) as session:
             existing = session.get(Record, key)
             if existing:
+                if existing.owner != owner or existing.kind != KIND:
+                    raise HTTPException(409, 'Idempotency key belongs to another operation.')
                 previous = json.loads(existing.payload)
                 if (previous['phone'], previous['subscription_status'], previous['frequency']) != details:
                     raise HTTPException(409, 'Idempotency key was already used for different details.')
@@ -78,6 +80,8 @@ def install_subscription_routes(app, Owner, put, engine, Record):
                 existing = session.get(Record, key)
                 if not existing:
                     raise
+                if existing.owner != owner or existing.kind != KIND:
+                    raise HTTPException(409, 'Idempotency key belongs to another operation.')
                 previous = json.loads(existing.payload)
                 if (previous['phone'], previous['subscription_status'], previous['frequency']) != details:
                     raise HTTPException(409, 'Idempotency key conflict.')

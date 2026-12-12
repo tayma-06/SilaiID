@@ -175,7 +175,11 @@ async def upload(file: UploadFile, owner: Owner):
     return put(owner, 'inspiration', {'key': key, 'analysis': 'Not analyzed — image stays private until you request analysis'})
 
 @app.get('/api/v1/inspirations/{id}/image')
-def image(id: str, owner: Owner): return Response((UPLOADS/get(owner,'inspiration',id)['key']).read_bytes(), media_type='image/jpeg')
+def image(id: str, owner: Owner):
+    path = UPLOADS/get(owner, 'inspiration', id)['key']
+    if not path.is_file():
+        raise HTTPException(404, 'This uploaded image is no longer available.')
+    return Response(path.read_bytes(), media_type='image/jpeg')
 
 class AvatarSettings(BaseModel):
     measurement_id: str

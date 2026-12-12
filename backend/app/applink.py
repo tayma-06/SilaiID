@@ -43,8 +43,17 @@ def app_base_url():
 
 def sms_parts(message):
     """GSM-7 is 160 chars (153 per concatenated part); UCS-2 (Bangla) is 70 (67)."""
-    single, multi = (160, 153) if message.isascii() else (70, 67)
-    return 1 if len(message) <= single else math.ceil(len(message) / multi)
+    # GSM extension characters consume two septets; non-GSM text uses UTF-16
+    # code units (an emoji consumes two), not Python character count.
+    gsm = set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà")
+    extension = set('^{}\\[~]|€\f')
+    if all(char in gsm or char in extension for char in message):
+        count = sum(2 if char in extension else 1 for char in message)
+        single, multi = 160, 153
+    else:
+        count = len(message.encode('utf-16-be')) // 2
+        single, multi = 70, 67
+    return 1 if count <= single else math.ceil(count / multi)
 
 
 def unicode_enabled():
@@ -272,7 +281,7 @@ class ApplinkUssdProvider:
                        ussdOperation='mt-fin' if final else 'mt-cont',
                        destinationAddress='tel:' + phone, encoding='440')
         try:
-            return _code(_post(self.transport, USSD_URL, payload))
+            return _code(_post(self.transport, app_base_url() + '/ussd/send', payload))
         except (httpx.HTTPError, ValueError, TypeError):
             return None
 
@@ -327,7 +336,7 @@ class ApplinkCaasProvider:
                        amount=amount, paymentInstrumentName=os.getenv('APPLINK_CAAS_INSTRUMENT', 'Mobile Account'),
                        subscriberId=self.subscriber(phone), Currency='BDT')
         try:
-            body = _post(self.transport, CAAS_DEBIT_URL, payload)
+            body = _post(self.transport, app_base_url() + '/caas/direct/debit', payload)
         except (httpx.HTTPError, ValueError, TypeError):
             return ChargeResult('unknown')
         code = _code(body)
@@ -338,11 +347,8 @@ class ApplinkCaasProvider:
         reference = body.get('requestCorrelator')
         internal = body.get('internalTrxId')
         valid = lambda v: isinstance(v, str) and bool(re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}', v))
-        if code.startswith('P') and valid(reference):
+        if code == 'P1003' and valid(reference):
             return ChargeResult('otp_sent', code, reference, internal if valid(internal) else None)
-        if code == 'S1000':
-            return ChargeResult('paid', code, reference if valid(reference) else None,
-                                internal if valid(internal) else None)
         return ChargeResult('unknown', code)
 
     def verify(self, phone, reference, otp):
@@ -351,7 +357,7 @@ class ApplinkCaasProvider:
         payload = dict(applicationId=self.application_id, password=self.password, referenceNo=reference,
                        otp=otp, sourceAddress=self.subscriber(phone))
         try:
-            code = _code(_post(self.transport, CAAS_VERIFY_URL, payload))
+            code = _code(_post(self.transport, app_base_url() + '/caas/otp/verify', payload))
         except (httpx.HTTPError, ValueError, TypeError):
             return ChargeResult('unknown')
         if code == 'S1000':

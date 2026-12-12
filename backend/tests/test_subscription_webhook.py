@@ -72,6 +72,13 @@ def test_duplicate_notification_is_idempotent(setup):
     assert len(rows) == 1 and len(rows[0]['events']) == 1
 
 
+def test_same_timestamp_frequency_change_is_processed(setup):
+    client.post(URL, json=payload())
+    client.post(URL, json=payload(frequency='weekly'))
+    assert mirror()[0]['frequency'] == 'weekly'
+    assert len(mirror()[0]['events']) == 2
+
+
 def test_newer_status_wins_and_older_event_cannot_regress(setup):
     client.post(URL, json=payload(timeStamp='20260101120000', status='REGISTERED'))
     client.post(URL, json=payload(timeStamp='20260102120000', status='UNREGISTERED'))

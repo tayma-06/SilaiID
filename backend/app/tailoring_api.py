@@ -143,6 +143,8 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
         with lock, Session(engine) as session:
             existing = session.get(Record, key)
             if existing:
+                if existing.owner != owner or existing.kind != 'tailoring_request':
+                    raise HTTPException(409, 'Idempotency key belongs to another operation.')
                 previous = json.loads(existing.payload)
                 if (previous['design_id'], previous['version'], previous['phone'], previous.get('language', 'en')) != (design_id, body.version, body.phone, body.language):
                     raise HTTPException(409, 'Idempotency key was already used for different details.')
@@ -170,6 +172,8 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
                 existing = session.get(Record, key)
                 if not existing:
                     raise
+                if existing.owner != owner or existing.kind != 'tailoring_request':
+                    raise HTTPException(409, 'Idempotency key belongs to another operation.')
                 previous = json.loads(existing.payload)
                 if (previous['design_id'], previous['version'], previous['phone'], previous.get('language', 'en')) != (design_id, body.version, body.phone, body.language):
                     raise HTTPException(409, 'Idempotency key conflict.')

@@ -9,12 +9,14 @@ import json
 import os
 import secrets
 import time
+from decimal import Decimal, InvalidOperation
 from threading import RLock
 from typing import Literal
 
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, Field, StrictBool
 from sqlmodel import Session, select
+from sqlalchemy import update
 
 from .applink import (PHONE, ChargeResult, callback_allowed, configured, get_caas_provider, get_ussd_provider,
                       normalize_address)
@@ -70,7 +72,13 @@ def install_channel_routes(app, Owner, get, engine, Record):
         return row, json.loads(row.payload)
 
     def save(session, row, data):
-        row.payload = json.dumps(data); session.add(row); session.commit()
+        # Claim transitions in the database, not just the process-local lock.
+        changed = session.execute(update(Record).where(
+            Record.id == row.id, Record.payload == row.payload
+        ).values(payload=json.dumps(data)))
+        session.commit()
+        if changed.rowcount != 1:
+            raise HTTPException(409, 'Payment state changed. Refresh before continuing.')
         return {key: value for key, value in dict(id=row.id, **data).items() if key != 'owner'}
 
     # ---- CaaS: customer pays for the brief from mobile balance (OTP-confirmed) ----
@@ -104,8 +112,12 @@ def install_channel_routes(app, Owner, get, engine, Record):
             result = caas.debit(body.phone, data['payment']['external_id'], body.amount)
         except PermissionError:
             result = ChargeResult('rejected')  # configuration changed mid-flight; nothing was sent
+        except Exception:
+            result = ChargeResult('unknown')
         with lock, Session(engine) as session:
             row, data = load(session, owner, id)
+            if data['payment'].get('notification') or data['payment']['status'] == 'paid':
+                return save(session, row, data)
             data['payment'].update(status=result.status, code=result.code, reference_no=result.reference,
                                    internal_id=result.internal_id, updated=now())
             if result.status == 'paid':
@@ -126,9 +138,13 @@ def install_channel_routes(app, Owner, get, engine, Record):
             result = caas.verify(payment['payer'], payment['reference_no'], body.otp)
         except PermissionError:
             result = ChargeResult('unknown')  # the debit may already be pending at the gateway
+        except Exception:
+            result = ChargeResult('unknown')
         with lock, Session(engine) as session:
             row, data = load(session, owner, id)
             payment = data['payment']
+            if payment.get('notification') or payment['status'] == 'paid':
+                return save(session, row, data)
             if result.status == 'paid':
                 payment.update(status='paid', code=result.code, paid_at=now())
             elif result.status == 'rejected':
@@ -149,13 +165,26 @@ def install_channel_routes(app, Owner, get, engine, Record):
             if len(matches) != 1:
                 raise HTTPException(409, 'Unknown charge reference.')
             row = matches[0]; data = json.loads(row.payload); payment = data['payment']
+            if body.internalTrxId and payment.get('internal_id') and body.internalTrxId != payment['internal_id']:
+                raise HTTPException(409, 'Charge transaction does not match.')
+            if body.statusCode == 'S1000':
+                try:
+                    amount = Decimal(body.paidAmount or '')
+                    if not amount.is_finite() or amount != Decimal(payment['amount']):
+                        raise ValueError()
+                except (InvalidOperation, ValueError):
+                    raise HTTPException(409, 'Paid amount does not match the approved charge.')
+            previous = payment.get('notification') or {}
+            if (previous.get('code'), previous.get('paid_amount'), previous.get('internal_id')) == (
+                    body.statusCode, body.paidAmount, body.internalTrxId):
+                return dict(statusCode='S1000', statusDetail='Success.')
             payment['notification'] = dict(code=body.statusCode, paid_amount=body.paidAmount,
                                            internal_id=body.internalTrxId, received=now())
             if body.statusCode == 'S1000' and payment['status'] != 'paid':
                 payment.update(status='paid', paid_at=now())
             elif body.statusCode.startswith('E') and payment['status'] != 'paid':
                 payment['status'] = 'rejected'
-            row.payload = json.dumps(data); session.add(row); session.commit()
+            save(session, row, data)
         return dict(statusCode='S1000', statusDetail='Success.')
 
     # ---- USSD: tailors manage orders from any phone, no smartphone or app ----

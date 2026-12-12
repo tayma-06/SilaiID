@@ -58,7 +58,7 @@ test('drape renderer preserves the face and draws a second color only in compari
 
 test('personal color studio compares palettes, saves preferences and exposes them to other studios',async()=>{
  const ctx=context();
- vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockImplementation(()=>ctx as unknown as CanvasRenderingContext2D);
+ vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockImplementation((()=>ctx) as unknown as HTMLCanvasElement['getContext']);
  URL.createObjectURL=vi.fn(()=>'blob:color') as any;
  URL.revokeObjectURL=vi.fn() as any;
  vi.stubGlobal('Image',class{onload:any;onerror:any;naturalWidth=600;naturalHeight=800;set src(_value:string){setTimeout(()=>this.onload?.(),0)}});

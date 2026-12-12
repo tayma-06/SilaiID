@@ -33,6 +33,65 @@ def test_sms_parts_counts_gsm_and_unicode():
     assert sms_parts('ক' * 70) == 1 and sms_parts('ক' * 71) == 2 and sms_parts('ক' * 201) == 3
 
 
+def test_sms_parts_counts_escape_characters_and_surrogate_pairs():
+    assert sms_parts('^' * 81) == 2
+    assert sms_parts('😀' * 36) == 2
+    assert sms_parts('é' * 160) == 1
+
+
+@pytest.mark.parametrize('code', ['S1000', 'P9999'])
+def test_debit_requires_documented_pending_code(setup, monkeypatch, code):
+    h, _, _, create = setup
+    record = create(request_id='unexpected-debit-' + code).json()
+    calls = caas(monkeypatch, debit=lambda p: httpx.Response(200, json=dict(
+        statusCode=code, requestCorrelator='CORR-1')))
+    assert pay(h, record).json()['payment']['status'] == 'unknown'
+    assert pay(h, record).json()['payment']['status'] == 'unknown'
+    assert len(calls) == 1
+
+
+def test_channels_honor_configured_base_url(monkeypatch):
+    caas(monkeypatch)
+    monkeypatch.setenv('APPLINK_USSD_ENABLED', 'true')
+    monkeypatch.setenv('APPLINK_BASE_URL', 'http://127.0.0.1:8089/')
+    urls = []
+    def respond(request):
+        urls.append(str(request.url))
+        return httpx.Response(200, json={'statusCode': 'S1000'})
+    transport = httpx.MockTransport(respond)
+    ApplinkUssdProvider(transport).send('test', PAYER, 'Goodbye', True)
+    provider = ApplinkCaasProvider(transport)
+    provider.debit(PAYER, 'test', '5.00')
+    provider.verify(PAYER, 'test', '123456')
+    assert urls == ['http://127.0.0.1:8089' + path for path in (
+        '/ussd/send', '/caas/direct/debit', '/caas/otp/verify')]
+
+
+@pytest.mark.parametrize('amount', [None, '1.00', 'NaN', 'Infinity'])
+def test_charge_notice_rejects_incorrect_amount(setup, monkeypatch, amount):
+    h, _, _, create = setup
+    record = create(request_id='amount-check-' + str(amount).replace('.', '-')).json()
+    caas(monkeypatch)
+    external = pay(h, record).json()['payment']['external_id']
+    headers = callbacks(monkeypatch)
+    response = client.post('/api/v1/applink/caas/notify', headers=headers, json=dict(
+        externalTrxId=external, statusCode='S1000', paidAmount=amount))
+    assert response.status_code == 409
+    assert client.get('/api/v1/tailoring-requests/' + record['id'], headers=h).json()['payment']['status'] == 'otp_sent'
+
+
+def test_payment_response_cannot_overwrite_settled_callback(setup, monkeypatch):
+    h, _, _, create = setup
+    record = create(request_id='payment-callback-race').json()
+    headers = callbacks(monkeypatch)
+    def respond(payload):
+        notice = dict(externalTrxId=payload['externalTrxId'], statusCode='S1000', paidAmount='5.00')
+        assert client.post('/api/v1/applink/caas/notify', headers=headers, json=notice).status_code == 200
+        return httpx.Response(200, json=dict(statusCode='P1003', requestCorrelator='CORR-1'))
+    caas(monkeypatch, debit=respond)
+    assert pay(h, record).json()['payment']['status'] == 'paid'
+
+
 def test_bangla_sms_is_opt_in_and_capped(setup, monkeypatch):
     h, _, _, create = setup
     assert create(language='bn').status_code == 409
