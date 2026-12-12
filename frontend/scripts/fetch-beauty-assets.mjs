@@ -9,6 +9,9 @@ const modelPath = path.join(root, 'public', 'models', 'face_landmarker.task');
 const wasmDir = path.join(root, 'public', 'mediapipe', 'wasm');
 const modelUrl = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const modelSha = '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff';
+const posePath = path.join(root, 'public', 'models', 'pose_landmarker_lite.task');
+const poseUrl = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const poseSha = '59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a';
 const wasmFiles = [
   'vision_wasm_internal.js',
   'vision_wasm_internal.wasm',
@@ -31,12 +34,16 @@ async function exists(filePath) {
 
 await mkdir(path.dirname(modelPath), {recursive: true});
 await mkdir(wasmDir, {recursive: true});
-if (!(await exists(modelPath)) || await digest(modelPath) !== modelSha) {
-  const response = await fetch(modelUrl);
-  if (!response.ok) throw new Error(`Could not download face landmark model: HTTP ${response.status}`);
-  await writeFile(modelPath, Buffer.from(await response.arrayBuffer()));
+for (const [target, url, expected] of [[modelPath, modelUrl, modelSha], [posePath, poseUrl, poseSha]]) {
+  if (await exists(target) && await digest(target) === expected) continue;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not download ${path.basename(target)}: HTTP ${response.status}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (createHash('sha256').update(bytes).digest('hex') !== expected) {
+    throw new Error(`${path.basename(target)} failed its SHA-256 check.`);
+  }
+  await writeFile(target, bytes);
 }
-if (await digest(modelPath) !== modelSha) throw new Error('Face landmark model SHA-256 check failed.');
 
 const packageDir = path.dirname(require.resolve('@mediapipe/tasks-vision'));
 for (const file of wasmFiles) {
@@ -45,4 +52,4 @@ for (const file of wasmFiles) {
   if (!(await exists(target))) await copyFile(source, target);
   if (!(await exists(target))) throw new Error(`MediaPipe runtime file missing: ${file}`);
 }
-console.log('Beauty Studio assets ready: face_landmarker.task and MediaPipe WASM runtime.');
+console.log('Face and pose models and the MediaPipe WASM runtime are ready.');

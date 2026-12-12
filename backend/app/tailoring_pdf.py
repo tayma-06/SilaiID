@@ -64,14 +64,26 @@ def build_specification(identifier, version, inspiration_path=None):
     story += [Spacer(1,8),paragraph('Approved: '+v.get('confirmed','Not recorded')+' | '+reference,'Muted'),PageBreak(),
               paragraph('Measurements & Construction','Heading1'),paragraph(reference,'Muted'),
               paragraph('Approved measurement snapshot','Heading2')]
-    story.append(table([['BODY MEASUREMENT','VALUE (CM)']]+[[key.title(),f"{m[key]} cm"] for key in ['bust','waist','hip','shoulder']]))
+    def dimension(source, key, description=''):
+        label = ' - Photo estimate' if key in source.get('photo_estimates', []) else ''
+        return f"{source[key]} cm{label}{description}"
+
+    body_keys = ['bust', 'waist', 'hip', 'shoulder']
+    story.append(table([['BODY MEASUREMENT','VALUE (CM)']]+[
+        [key.title(),dimension(m, key)] for key in body_keys]))
     rows=[['FINISHED / PREFERRED DIMENSION','VALUE (CM) AND SOURCE']]
-    for key in ['bust','waist','hip','sleeve','length']:
-        if finished.get(key) is not None:value=f"{finished[key]} cm - customer-specified finished dimension"
-        elif key in ['sleeve','length']:value=f"{m[key]} cm - preferred garment dimension from SilaiID"
+    for key in [*body_keys, 'sleeve', 'length']:
+        if key == 'shoulder' and finished.get(key) is None: continue
+        if finished.get(key) is not None:value=dimension(finished, key, ' - customer-specified finished dimension')
+        elif key in ['sleeve','length']:value=dimension(m, key, ' - preferred garment dimension from SilaiID')
         else:value='Not supplied; tailor to confirm. Body circumference is not a finished garment dimension.'
-        rows.append([key.title(),value])
-    story += [Spacer(1,8),table(rows),paragraph('Fit preference: '+m['fit'],'Detail'),paragraph('Construction decisions','Heading2')]
+        rows.append(['Shoulder seam to seam' if key == 'shoulder' else key.title(),value])
+    story += [Spacer(1,8),table(rows)]
+    if finished.get('photo_estimates') or any(
+        key in body_keys or finished.get(key) is None for key in m.get('photo_estimates', [])
+    ):
+        story.append(paragraph('Verify each photo estimate with a measuring tape before cutting fabric.'))
+    story += [paragraph('Fit preference: '+m['fit'],'Detail'),paragraph('Construction decisions','Heading2')]
     fields=[('closure','Closure'),('lining','Lining'),('pockets','Pockets'),('sleeve_finish','Sleeve finish'),
             ('embellishment_placement','Decoration placement'),('garment_length_note','Length / hem instructions')]
     story.append(table([['CONSTRUCTION','CUSTOMER REQUIREMENT']]+[[label,construction.get(key)] for key,label in fields]))
@@ -84,7 +96,7 @@ def build_specification(identifier, version, inspiration_path=None):
     story += [paragraph('Customer instructions','Heading2'),paragraph(v.get('notes') or 'No additional instructions.'),
               paragraph('Questions for the tailor','Heading2'),paragraph('; '.join(unresolved) if unresolved else 'Confirm cutting and construction before work begins.'),
               paragraph(questions) if questions else Spacer(1,1),
-              paragraph('Seam allowance, ease, fabric quantity, neckline depth, price and delivery date require tailor confirmation unless explicitly supplied. No dimensions have been inferred from the photograph.','Muted')]
+              paragraph('Seam allowance, ease, fabric quantity, neckline depth, price and delivery date require tailor confirmation unless explicitly supplied.','Muted')]
     buffer=io.BytesIO()
     def footer(canvas,doc):
         canvas.saveState();canvas.setFont('Helvetica',8);canvas.setFillColor(colors.HexColor('#59675e'))
