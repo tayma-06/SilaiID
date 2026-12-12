@@ -100,7 +100,7 @@ def test_outbound_payload_accepted_and_idempotent(auth, monkeypatch):
     assert url.endswith('/subscription/notify') and '/subscription/send' not in url
     assert payload['version'] == '1.0' and payload['applicationId'] == 'APP_TEST'
     assert payload['password'] == 'fixture-not-a-real-api-key'
-    assert payload['subscriberId'] == 'tel:' + PHONE
+    assert payload['subscriberId'] == 'tel:' + PHONE.removeprefix('+')
     assert payload['status'] == 'REGISTERED' and payload['frequency'] == 'monthly'
     assert payload['timeStamp'].isdigit() and len(payload['timeStamp']) == 14
     # A repeated request_id is idempotent and never re-notifies.

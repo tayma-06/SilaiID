@@ -235,7 +235,7 @@ class ApplinkSubscriptionNotifier:
         if state not in SUBSCRIPTION_STATUSES or frequency not in SUBSCRIPTION_FREQUENCIES:
             raise ValueError('Invalid subscription notification.')
         payload = dict(version='1.0', applicationId=self.application_id, password=self.password,
-                       subscriberId='tel:' + phone, frequency=frequency, status=state,
+                       subscriberId='tel:' + phone.removeprefix('+'), frequency=frequency, status=state,
                        timeStamp=datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S'))
         try:
             body = _post(self.transport, self.url, payload)
