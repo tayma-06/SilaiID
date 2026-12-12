@@ -34,7 +34,7 @@ export default function TailoringRequests({design,token,api,pollMs=10000}:{desig
   <button className="secondary full" disabled={busy||!token||!consent||design.status!=='Ready'} onClick={()=>act(async()=>{
    await api(`/designs/${design.id}/tailoring-requests`,'POST',{phone,consent:true,version:design.versions.length,request_id:crypto.randomUUID(),language});setApproved(false);await refresh();
   })}>Create tailoring request (no SMS yet)</button>
-  {pending&&<div className="info"><strong>SMS preview · {pending.phone}</strong><p>{pending.message}</p>
+  {pending&&<div className="info stack"><strong>SMS preview · {pending.phone}</strong><p>{pending.message}</p>
    <small>{pending.sms_parts||1} SMS part{(pending.sms_parts||1)>1?'s':''}{(pending.sms_parts||1)>1?' — each part may be billed':''}</small>
    {caas?.enabled&&<div aria-label="Mobile balance payment">
     <strong>Pay for this brief · BDT {caas.price}</strong>
