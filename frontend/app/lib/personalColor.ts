@@ -195,16 +195,34 @@ function faceBox(rect: { x: number; y: number; width: number; height: number }, 
 }
 
 function drape(ctx: CanvasRenderingContext2D, rect: { x: number; y: number; width: number; height: number }, face: { x: number; y: number; width: number; height: number }, color: string): void {
-  const top = Math.max(rect.y, face.y - face.height * 0.08);
-  const bottom = Math.min(rect.y + rect.height, face.y + face.height * 1.08);
-  const gap = Math.max(8, face.width * 0.06);
-  const leftEnd = Math.max(rect.x, face.x - gap);
-  const rightStart = Math.min(rect.x + rect.width, face.x + face.width + gap);
+  // Follow the shoulders around the padded face bounds. Keep the face itself unobstructed.
+  const left = rect.x, right = rect.x + rect.width, bottom = rect.y + rect.height;
+  const edge = Math.max(rect.y, Math.min(bottom, face.y + face.height * .45));
+  const chin = Math.max(edge, Math.min(bottom, face.y + face.height));
+  const start = Math.min(right, Math.max(left, face.x));
+  const end = Math.max(left, Math.min(right, face.x + face.width));
   ctx.save();
-  ctx.globalAlpha = 0.92;
+  ctx.beginPath();
+  ctx.moveTo(left, edge);
+  ctx.bezierCurveTo(start, edge, left, chin, start, chin);
+  ctx.lineTo(end, chin);
+  ctx.bezierCurveTo(right, chin, end, edge, right, edge);
+  ctx.lineTo(right, bottom);
+  ctx.lineTo(left, bottom);
+  ctx.closePath();
+  ctx.clip();
   ctx.fillStyle = color;
-  if (leftEnd > rect.x) ctx.fillRect(rect.x, top, leftEnd - rect.x, bottom - top);
-  if (rightStart < rect.x + rect.width) ctx.fillRect(rightStart, top, rect.x + rect.width - rightStart, bottom - top);
+  ctx.fillRect(left, edge, rect.width, bottom - edge);
+  const folds = ctx.createLinearGradient(left, edge, right, bottom);
+  folds.addColorStop(0, '#ffffff30');
+  folds.addColorStop(.15, '#300c2019');
+  folds.addColorStop(.27, '#ffffff22');
+  folds.addColorStop(.53, '#ffffff00');
+  folds.addColorStop(.78, '#300c2014');
+  folds.addColorStop(.91, '#ffffff30');
+  folds.addColorStop(1, '#300c2012');
+  ctx.fillStyle = folds;
+  ctx.fillRect(left, edge, rect.width, bottom - edge);
   ctx.restore();
 }
 
@@ -220,7 +238,7 @@ export function drawDrape(
   showDrape = true,
 ): void {
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = '#f4f5ef';
+  ctx.fillStyle = '#faf3eb';
   ctx.fillRect(0, 0, width, height);
   if (!compare) {
     const rect = drawContained(ctx, image, 0, 0, width, height);
@@ -235,7 +253,7 @@ export function drawDrape(
   drape(ctx, leftRect, faceBox(leftRect, landmarks), colorA);
   drape(ctx, rightRect, faceBox(rightRect, landmarks), colorB);
   ctx.save();
-  ctx.fillStyle = '#263c32';
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(half - 1, 0, 2, height);
   ctx.restore();
 }

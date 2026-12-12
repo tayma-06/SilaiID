@@ -51,7 +51,14 @@ export default function CompleteMyLook({api,token,onAuth,handoff,onSource,active
  async function open(id:string){if(dirty&&!window.confirm('Discard unsaved styling changes and open this look?'))return;load(await apiRef.current('/complete-looks/'+id));await reload();setNotice('Saved combination reopened with its garment and palette snapshots.')}
  async function save(){const value=await apiRef.current('/complete-looks'+(saved?'/'+saved.id:''),saved?'PUT':'POST',draft);load(value);await reload();setNotice('Complete look saved privately.');setSheet(false)}
  function suggest(){const suggestions=accessorySuggestions(snapshot?.color||'#a6b7a5',palette);edit({accessories:Object.fromEntries(suggestions.filter(s=>s.role!=='scarf'||draft.accessories.scarf?.enabled).map(({role,...item})=>[role,{...item,enabled:role==='scarf'?true:item.enabled}]))});setNotice('Editable color ideas from your palette and outfit. No products or availability are implied.')}
- if(!token)return <section className="panel"><h1>Complete My Look</h1><p>Sign in to combine your own saved records.</p><button onClick={onAuth}>Sign in</button></section>;
+ if(!token)return <section className="look-intro">
+   <div>
+     <div className="eyebrow">STYLING BOARD</div>
+     <h1>Complete <em>My Look</em></h1>
+     <p>Bring a saved garment, makeup shades and accessories together. Sign in to start a private styling board.</p>
+     <button className="primary" onClick={onAuth}>Sign in to start</button>
+   </div>
+ </section>;
  const controls=<><h2 id="look-controls-title">Style the combination</h2>
  <label>Look name<input value={draft.name} maxLength={100} onChange={e=>edit({name:e.target.value})}/></label>
  <label>Saved garment design<select value={draft.design_id} onChange={e=>{edit({design_id:e.target.value,design_version:options.designs.find((d:Item)=>d.id===e.target.value)?.versions.at(-1)?.version||0,tryon_job_id:null})}}><option value="">Choose a saved garment</option>{options.designs.map((d:Item)=><option key={d.id} value={d.id}>{d.name}</option>)}{draft.design_id&&!design&&<option value={draft.design_id}>Deleted / unavailable design</option>}</select></label>

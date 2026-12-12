@@ -43,14 +43,17 @@ export const DEFAULT_EFFECTS: Effects = {
   eyeshadow: { enabled: false, shade: SHADES.eyeshadow[0].hex, intensity: 0.55 },
 };
 
-const LIPS = [61, 62, 63, 64, 65, 0, 267, 270, 291, 292, 293, 294, 295, 296, 338, 324, 318, 402, 317, 14, 87, 178, 88, 95, 146];
-const LEFT_LID = [33, 7, 163, 144, 145, 153, 154, 155, 133];
+// Follow the contours in MediaPipe's FACE_LANDMARKS_LIPS and upper eye connections.
+const LIPS = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146];
+const INNER_LIPS = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];
+const LEFT_LID = [33, 246, 161, 160, 159, 158, 157, 173, 133];
 const LEFT_BROW = [70, 63, 105, 66, 107];
 const RIGHT_LID = [362, 398, 384, 385, 386, 387, 388, 466, 263];
 const RIGHT_BROW = [300, 293, 334, 296, 336];
 
 export type Regions = {
   lips: Point[];
+  mouth: Point[];
   blush: { left: { x: number; y: number; rx: number; ry: number }; right: { x: number; y: number; rx: number; ry: number } };
   eyeshadow: { left: Point[]; right: Point[] };
 };
@@ -87,6 +90,7 @@ export function landmarkRegions(points: Point[], width: number, height: number):
   const rightRadius = distance(scaled(at(points, 346), width, height), scaled(at(points, 348), width, height)) || width * 0.045;
   return {
     lips: chain(points, LIPS, width, height),
+    mouth: chain(points, INNER_LIPS, width, height),
     blush: {
       left: { x: leftCenter?.x ?? width * 0.32, y: leftCenter?.y ?? height * 0.58, rx: leftRadius * 1.25, ry: leftRadius * 0.75 },
       right: { x: rightCenter?.x ?? width * 0.68, y: rightCenter?.y ?? height * 0.58, rx: rightRadius * 1.25, ry: rightRadius * 0.75 },
@@ -98,12 +102,16 @@ export function landmarkRegions(points: Point[], width: number, height: number):
   };
 }
 
-export function fillPolygon(ctx: CanvasRenderingContext2D, points: Point[]): void {
+function traceContour(ctx: CanvasRenderingContext2D, points: Point[]): void {
   if (points.length < 3) return;
-  ctx.beginPath();
   ctx.moveTo(points[0].x, points[0].y);
   for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
   ctx.closePath();
+}
+
+export function fillPolygon(ctx: CanvasRenderingContext2D, points: Point[]): void {
+  ctx.beginPath();
+  traceContour(ctx, points);
   ctx.fill();
 }
 
@@ -145,7 +153,10 @@ export function drawMakeup(
   });
   paint(ctx, effects.lipstick, 0.58, () => {
     ctx.filter = `blur(${Math.max(0.5, width * 0.0015)}px)`;
-    fillPolygon(ctx, regions.lips);
+    ctx.beginPath();
+    traceContour(ctx, regions.lips);
+    traceContour(ctx, regions.mouth);
+    ctx.fill('evenodd');
   });
   ctx.filter = 'none';
 }

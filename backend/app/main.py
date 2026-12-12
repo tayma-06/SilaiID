@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 from fastapi import Depends, FastAPI, HTTPException, UploadFile, Header
 from fastapi.responses import Response
 from PIL import Image, ImageOps, UnidentifiedImageError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
@@ -125,7 +125,19 @@ def logout(owner: Owner, authorization: Annotated[str, Header()]):
             s.delete(r); s.commit()
     return {'status': 'signed out'}
 
-class Measurements(BaseModel):
+class Dimensions(BaseModel):
+    photo_estimates: list[Literal['bust', 'waist', 'hip', 'shoulder', 'sleeve', 'length']] = Field(
+        default_factory=list, max_length=6, exclude_if=lambda fields: not fields)
+
+    @model_validator(mode='after')
+    def check_photo_estimates(self):
+        if len(self.photo_estimates) != len(set(self.photo_estimates)):
+            raise ValueError('List each photo estimate only once')
+        if any(getattr(self, key) is None for key in self.photo_estimates):
+            raise ValueError('Each photo estimate needs a measurement value')
+        return self
+
+class Measurements(Dimensions):
     name: str = Field(min_length=1, max_length=80)
     unit: Literal['cm', 'in'] = 'cm'
     fit: Literal['Fitted', 'Regular', 'Comfortable', 'Loose', 'Relaxed'] = 'Comfortable'
@@ -193,10 +205,11 @@ class Construction(BaseModel):
     garment_length_note: str = Field(default='', max_length=120)
     unresolved_questions: str = Field(default='', max_length=600)
 
-class FinishedDimensions(BaseModel):
+class FinishedDimensions(Dimensions):
     bust: float | None = Field(default=None, gt=0, le=300)
     waist: float | None = Field(default=None, gt=0, le=300)
     hip: float | None = Field(default=None, gt=0, le=300)
+    shoulder: float | None = Field(default=None, gt=0, le=150, exclude_if=lambda value: value is None)
     sleeve: float | None = Field(default=None, gt=0, le=150)
     length: float | None = Field(default=None, gt=0, le=250)
 

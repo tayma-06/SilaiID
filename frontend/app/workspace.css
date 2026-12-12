@@ -1,0 +1,329 @@
+/* The embroidery markers follow the photo as the workspace resizes. */
+.campaign {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: max(34.5cqw, 320px);
+  border-radius: 21px;
+  overflow: hidden;
+  background: #f7e4dc;
+}
+.campaign-photo, .campaign-photo img, .campaign-photo::after { position: absolute; inset: 0; width: 100%; height: 100% }
+.campaign-photo img { object-fit: cover; object-position: 61% 14% }
+.campaign-photo::after {
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(90deg, #fff3efc9, #fff4edde 20%, #fff0e8a8 39%, #fff0e800 59%);
+}
+.campaign-copy { position: relative; padding: 3.4cqw 0 3.5cqw 4.4cqw; pointer-events: none }
+.campaign-copy .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(10px, 1cqw, 12px);
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  margin-bottom: 1.45cqw;
+}
+.campaign-copy h1 {
+  font: 400 clamp(41px, 5.55cqw, 78px)/1.03 var(--display);
+  color: #341c25;
+  letter-spacing: -.047em;
+}
+.campaign-copy h1 em { color: var(--accent); letter-spacing: -.048em }
+.campaign-copy p {
+  margin: 1.6cqw 0 2.35cqw;
+  max-width: clamp(312px, 37cqw, 475px);
+  color: #634c50;
+  font-size: clamp(14px, 1.42cqw, 18px);
+  line-height: 1.55;
+}
+.campaign-actions { display: flex; align-items: center; gap: clamp(20px, 2.35cqw, 40px); pointer-events: auto }
+.campaign-actions button { font-size: clamp(13px, 1.32cqw, 16px); font-weight: 600; min-height: 46px }
+.campaign-actions .primary { padding-inline: 1.55em; border-radius: 10px; box-shadow: 0 5px 15px #81244119 }
+.guide-link { color: #592537; padding: 0 }
+.guide-link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px }
+.detail-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+}
+.pin-Neckline { left: 72%; top: 68% }
+.pin-Sleeves { left: 57%; top: 76% }
+.detail-pin span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 23px;
+  height: 23px;
+  color: #612139;
+  background: #fffffff0;
+  box-shadow: 0 0 0 5px #fff5, 0 0 0 6px #fff9, 0 2px 13px #3502194d;
+  transition: transform .2s, box-shadow .2s;
+}
+.detail-pin b {
+  position: absolute;
+  top: -24px;
+  padding: 7px 10px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 12px;
+  box-shadow: 0 4px 20px #4d1f2d26;
+  border-radius: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity .2s, transform .2s;
+  pointer-events: none;
+}
+.detail-pin:is(:hover, :focus-visible) b { opacity: 1; transform: translateY(0) }
+.detail-pin:is(:hover, :focus-visible) span { transform: scale(1.12); box-shadow: 0 0 0 7px #fff5, 0 0 0 8px #fffb }
+.view-look {
+  position: absolute;
+  right: 2.2cqw;
+  bottom: 2cqw;
+  border-radius: 24px;
+  padding: 10px 15px;
+  font-size: 12px;
+  color: #fff;
+  font-weight: 600;
+  background: #52142866;
+  border: 1px solid #ffffff9c;
+  backdrop-filter: blur(10px);
+}
+.view-look:hover { background: #62243cdf }
+
+/* Studio shortcuts and garment gallery */
+.dashboard-section { margin-top: clamp(28px, 3.1cqw, 48px) }
+.row-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px }
+.row-title h2 { font: 400 clamp(25px, 2.55cqw, 34px)/1.2 var(--display); letter-spacing: -.035em }
+.row-title button { color: var(--accent); font-size: 13px; font-weight: 600; padding: 6px 0 }
+.row-title button svg, .fit-prompt b svg, .studio-arrow { transition: transform .22s ease }
+.row-title button:hover svg, .fit-prompt:hover b svg, .studio-shortcut:hover .studio-arrow { transform: translateX(5px) }
+.studio-shortcuts, .idea-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.6cqw, 23px);
+}
+.studio-shortcut {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  aspect-ratio: 1.82;
+  min-height: 132px;
+  border-radius: 15px;
+  text-align: left;
+  gap: 11px;
+  padding: clamp(15px, 1.75cqw, 25px);
+  color: var(--tone);
+  background: var(--wash);
+}
+.to-studio { --wash: #f8ebda; --tone: #834822; --position: left top }
+.to-beauty { --wash: #fbe3e3; --tone: #983752; --position: right top }
+.to-color { --wash: #edf0dc; --tone: #475b35; --position: left bottom }
+.to-look { --wash: #f1e8f5; --tone: #764881; --position: right bottom }
+.shortcut-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url('/atelier/studios.webp') var(--position) / 201% 201% no-repeat;
+  transition: transform .55s cubic-bezier(.2,.7,.3,1);
+}
+.studio-shortcut::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--wash), color-mix(in srgb, var(--wash) 88%, transparent) 33%, transparent 70%);
+}
+.studio-shortcut strong {
+  display: block;
+  font-weight: 700;
+  font-size: clamp(16px, 1.62cqw, 22px);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  color: #32272c;
+  width: min-content;
+}
+.to-look strong { width: 5em }
+.studio-glyph { stroke-width: 1.65 }
+.studio-arrow { margin-top: auto }
+.studio-shortcut:hover .shortcut-art, .open-idea:hover .look-photo { transform: scale(1.065) }
+.idea-card { position: relative; min-width: 0 }
+.open-idea { display: block; width: 100%; padding: 0; text-align: left; border-radius: 15px }
+.open-idea strong { display: flex; align-items: center; justify-content: space-between; margin-top: 13px; font-size: 16px; font-weight: 600 }
+.open-idea span { display: block; color: var(--muted); margin-top: 4px; font-size: 13px }
+.photo-frame { width: 100%; aspect-ratio: .85; overflow: hidden; border-radius: 15px; background: var(--tint) }
+.look-photo {
+  width: 100%;
+  height: 100%;
+  background: url('/atelier/looks.webp') left top / 201% 201% no-repeat;
+  transition: transform .6s cubic-bezier(.2,.7,.3,1);
+}
+.look-photo.indigo { background-position: left bottom }
+.look-photo.marigold { background-position: right top }
+.look-photo.rose { background-position: right bottom }
+.look-photo.mulberry { background-image: url('/atelier/hero.webp'); background-size: cover; background-position: 78% 15% }
+.save-idea {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  color: #49313c;
+  background: #fffffff2;
+  box-shadow: 0 2px 10px #36142012;
+  transition: transform .2s, color .2s;
+}
+.idea-card .save-idea { position: absolute; top: 13px; right: 13px }
+.save-idea:hover { transform: scale(1.09) }
+.save-idea[aria-pressed="true"], .save-idea:hover { color: var(--accent) }
+.save-idea[aria-pressed="true"] svg { animation: heart-pop .24s ease-out }
+@keyframes heart-pop { 50% { transform: scale(1.35) } }
+.empty-ideas {
+  text-align: center;
+  border-radius: 16px;
+  padding: 65px 16px;
+  background: var(--tint);
+}
+.empty-ideas > svg { color: var(--accent) }
+.empty-ideas h2 { font: 400 26px/1 var(--display); margin: 16px 0 8px }
+.empty-ideas p { margin-bottom: 21px }
+
+/* Outfit details and guided introduction */
+.atelier-dialog.look-dialog { width: min(92%, 735px) }
+.look-dialog .dialog-body { padding: 0; display: grid; grid-template-columns: 45% 55% }
+.idea-preview { position: relative; background: #f8f1eb; isolation: isolate }
+.idea-preview .look-photo, .idea-preview .garment { position: absolute; inset: 0 }
+.idea-preview .garment { padding: 20px 10px 64px }
+.idea-preview .look-photo:not(.mulberry) { background-size: 225% 201% }
+.idea-preview .mulberry { background-position: 76% 10% }
+.compare-idea {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+  display: flex;
+  border-radius: 30px;
+  background: #fff;
+  padding: 4px;
+  box-shadow: 0 4px 20px #3a202b15;
+}
+.compare-idea button { padding: 8px 18px; font-weight: 600; font-size: 13px; border-radius: 22px }
+.compare-idea [aria-pressed="true"] { background: var(--accent); color: #fff }
+.look-details { padding: 43px 30px 30px; min-width: 0 }
+.look-details .eyebrow { text-transform: uppercase; margin-bottom: 9px }
+.look-details dl { margin: 20px -9px }
+.look-details dl div { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid var(--line) }
+.look-details dt { color: var(--muted) }
+.look-details dd { margin: 0; font-weight: 600 }
+.look-details .focus-detail { background: var(--tint); border-radius: 8px }
+.look-details .focus-detail :is(dt, dd) { color: var(--accent) }
+.try-colors { font-size: 13px; font-weight: 600; margin-bottom: 17px }
+.look-details .swatches { gap: 10px }
+.detail-actions, .tour-actions { display: flex; align-items: center; gap: 14px }
+.detail-actions .primary { flex: auto; justify-content: space-between }
+.detail-actions .save-idea { border: 1px solid var(--edge); width: 45px; height: 45px }
+.studio-tour .dialog-body { padding: 0 }
+.tour-art { display: grid; place-items: center; height: 236px; background: #faf1eb; overflow: hidden }
+.tour-art .look-photo { width: 180px; height: 225px; border-radius: 15px; transform: translateY(24px) rotate(-5deg) }
+.tour-art .garment { max-height: 235px }
+.sample-card { display: flex; flex-direction: column; align-items: center; background: white; border-radius: 8px; padding: 12px 24px; gap: 6px; color: var(--accent); box-shadow: 0 5px 20px #3a202b14 }
+.sample-card .garment { height: 120px }
+.sample-card span { font-size: 11px; color: var(--muted) }
+.studio-tour section { padding: 26px }
+.studio-tour p { margin: 12px 0 22px }
+.tour-actions { justify-content: space-between }
+.tour-actions .primary { margin-left: auto }
+
+/* Scale to the space left beside the navigation, including its collapsed state. */
+@container (max-width: 855px) {
+  .campaign-photo img { object-position: 50% 0 }
+  .pin-Neckline { left: 75% }
+  .pin-Sleeves { left: 58% }
+  .campaign-actions button { min-height: 43px }
+  .campaign-copy p { max-width: 42cqw }
+  .campaign-photo::after { background: linear-gradient(90deg,#fff2ede6 0%, #fff1eacc 39%,transparent 60%) }
+  .studio-shortcut { padding: 15px; gap: 10px; min-height: 126px }
+  .studio-shortcut strong { font-size: 16px }
+  .studio-glyph { width: 19px; height: 19px }
+  .view-look { padding: 8px 11px }
+}
+@container (max-width: 700px) {
+  .studio-shortcuts, .idea-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+  .studio-shortcut { min-height: 128px; aspect-ratio: 2 }
+  .studio-shortcut strong { font-size: 18px }
+  .studio-shortcut { padding: 18px }
+  .campaign-copy h1 { font-size: 5.95cqw }
+  .campaign-copy p { max-width: 44cqw; margin: 14px 0 20px }
+  .pin-Sleeves { left: 59%; top: 66% }
+  .pin-Neckline { left: 79%; top: 63% }
+  .campaign-actions { gap: 12px }
+  .campaign-actions .primary { padding-inline: 14px }
+}
+@container (max-width: 580px) {
+  .campaign { flex-direction: column; align-items: stretch; border-radius: 17px; background: #fcebe4 }
+  .campaign-photo { position: relative; height: clamp(188px, 56cqw, 275px) }
+  .campaign-photo img { object-position: 91% 20% }
+  .campaign-photo::after { background: linear-gradient(0deg, #fcebe4, transparent 15%) }
+  .pin-Neckline { left: 61%; top: 63% }
+  .pin-Sleeves { left: 40%; top: 71% }
+  .campaign-copy { padding: 3cqw 6cqw 6cqw }
+  .campaign-copy h1 { font-size: clamp(33px, 9.6cqw, 46px); line-height: 1.05 }
+  .campaign-copy .eyebrow { margin-bottom: 10px; font-size: 9px }
+  .campaign-copy p { max-width: 42ch; font-size: 14px; margin-block: 12px 18px }
+  .campaign-actions { gap: 5cqw }
+  .view-look { bottom: auto; top: 13px; right: auto; left: 13px; gap: 4px }
+  .campaign-actions button { gap: 6px }
+  .campaign-actions .primary { padding: 12px 15px }
+  .row-title { margin-bottom: 13px }
+  .row-title h2 { font-size: 24px }
+  .row-title button { font-size: 12px }
+  .studio-shortcuts, .idea-grid { gap: 12px }
+  .studio-shortcut { padding: 14px; min-height: 124px; gap: 9px; aspect-ratio: 1.6; border-radius: 13px }
+  .studio-shortcut strong { font-size: 16px }
+  .studio-shortcut::after { background: linear-gradient(90deg, var(--wash), color-mix(in srgb, var(--wash) 88%, transparent) 36%, transparent 90%) }
+  .open-idea strong { font-size: 14px; margin-top: 10px }
+  .open-idea span { font-size: 12px }
+  .idea-card .save-idea { top: 9px; right: 9px }
+  .photo-frame { border-radius: 12px }
+  .inspiration-library .secondary { margin-top: 16px }
+}
+@container (max-width: 335px) {
+  .campaign-copy { padding: 5cqw }
+  .campaign-copy p { font-size: 13px }
+  .campaign-actions { gap: 10px }
+  .campaign-actions button { font-size: 12px; gap: 4px }
+  .campaign-actions .primary { padding-inline: 10px }
+  .studio-shortcut { padding: 12px }
+  .row-title h2 { font-size: 22px }
+}
+@media (max-width: 740px) {
+  .atelier-dialog.look-dialog { width: min(94%, 430px) }
+  .look-dialog .dialog-body { grid-template-columns: 100% }
+  .idea-preview { height: clamp(195px, 34dvh, 325px); overflow: hidden }
+  .idea-preview .look-photo:not(.mulberry) { aspect-ratio: 4/5; height: auto; background-size: 201% 201% }
+  .idea-preview .garment { padding: 0 0 43px }
+  .compare-idea { bottom: 7px; padding: 3px }
+  .compare-idea button { padding: 6px 14px }
+  .look-details { padding: 23px }
+  .look-details dl { margin-block: 12px 16px }
+  .look-details dl div { padding: 7px 9px }
+  .look-details .swatches { margin-bottom: 19px }
+  .look-details .dialog-body h2 { font-size: 26px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important }
+}

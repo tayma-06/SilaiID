@@ -6,6 +6,7 @@ import { CATEGORIES, DEFAULT_EFFECTS, LABELS, SHADES, drawMakeup } from '../lib/
 import type { Category, Effect, Effects, Point } from '../lib/makeup';
 import { suggestedShades } from '../lib/personalColor';
 import type { Subtype } from '../lib/personalColor';
+import usePortraitPreview from './usePortraitPreview';
 
 type Item = Record<string, any>;
 type Api = (path: string, method?: string, data?: any, raw?: boolean) => Promise<any>;
@@ -54,6 +55,7 @@ export default function BeautyStudio({ api, token, palette, onAuth, onColorStudi
   const [source, setSource] = useState<HTMLImageElement | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
   const [landmarks, setLandmarks] = useState<Point[]>([]);
+  const { image, points, label } = usePortraitPreview(source, landmarks);
   const [effects, setEffects] = useState<Effects>(freshEffects);
   const [category, setCategory] = useState<Category>('lipstick');
   const [view, setView] = useState<'before' | 'after'>('after');
@@ -79,15 +81,16 @@ export default function BeautyStudio({ api, token, palette, onAuth, onColorStudi
 
   useEffect(() => {
     const element = canvas.current;
-    if (!element || !source) return;
-    const width = Math.min(source.naturalWidth || 800, 1600);
-    const height = Math.min(source.naturalHeight || 1000, 1600);
+    if (!element || !image) return;
+    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    const width = Math.round(image.naturalWidth * scale);
+    const height = Math.round(image.naturalHeight * scale);
     element.width = width;
     element.height = height;
     const context = element.getContext('2d');
     if (!context) { setError('This browser cannot draw the makeup preview.'); return; }
-    drawMakeup(context, source, landmarks, effects, width, height, view === 'after');
-  }, [source, landmarks, effects, view]);
+    drawMakeup(context, image, points, effects, width, height, view === 'after');
+  }, [image, points, effects, view]);
 
   async function loadPhoto(record: Item, detect: boolean): Promise<HTMLImageElement> {
     if (sourceUrl) URL.revokeObjectURL(sourceUrl);
@@ -143,6 +146,7 @@ export default function BeautyStudio({ api, token, palette, onAuth, onColorStudi
 
   function update(categoryKey: Category, change: Partial<Effect>): void {
     setEffects(current => ({ ...current, [categoryKey]: { ...current[categoryKey], ...change } }));
+    setView('after');
   }
 
   function applyPaletteSuggestions(): void {
@@ -160,7 +164,7 @@ export default function BeautyStudio({ api, token, palette, onAuth, onColorStudi
 
   async function saveLook(): Promise<void> {
     if (!token) { onAuth(); return; }
-    if (!photo || landmarks.length < 400) { setError('Upload a selfie with a detected face before saving a look.'); return; }
+    if (!photo || !source || landmarks.length < 400) { setError('Upload a selfie with a detected face before saving a look.'); return; }
     setBusy(true); setError('');
     try {
       const preview = previewDataUrl(canvas.current);
@@ -229,35 +233,41 @@ export default function BeautyStudio({ api, token, palette, onAuth, onColorStudi
   }
 
   const active = effects[category];
+  const applied = CATEGORIES.filter(key => effects[key].enabled).map(key =>
+    `${SHADES[key].find(shade => shade.hex === effects[key].shade)?.name ?? effects[key].shade} ${LABELS[key].toLowerCase()}`
+  );
+  const previewLabel = view === 'after' && applied.length
+    ? `${label} with ${applied.join(', ')}`
+    : `${label} before makeup`;
 
   return <div className="beauty-view">
-    <div className="page-heading"><div><div className="eyebrow">YOUR BEAUTY WORKSPACE</div><h1>Beauty <em>Studio.</em></h1><p>See lipstick, blush and eyeshadow on your own photograph. Face landmarks are detected on this device.</p></div><span className="pill"><ShieldCheck size={14}/> PRIVATE · ON-DEVICE FACIAL LANDMARKS</span></div>
+    <div className="page-heading"><div><div className="eyebrow">Makeup preview</div><h1>Beauty <em>Studio</em></h1><p>Try lipstick, blush and eyeshadow. Choose a shade, then adjust its intensity.</p></div><span className="pill"><ShieldCheck size={14}/> On-device face detection</span></div>
     <div className="beauty-grid">
       <section className="beauty-stage">
-        <div className="beauty-toolbar"><span className="preview-label">YOUR PHOTO</span><div className="beauty-toggle" role="group" aria-label="Preview comparison"><button aria-pressed={view==='after'} onClick={()=>setView('after')}>After</button><button aria-pressed={view==='before'} onClick={()=>setView('before')}><Eye size={14}/> Before</button></div></div>
+        <div className="beauty-toolbar"><span className="preview-label">{label}</span><div className="beauty-toggle" role="group" aria-label="Preview comparison"><button aria-pressed={view==='after'} onClick={()=>setView('after')}>After</button><button aria-pressed={view==='before'} onClick={()=>setView('before')}><Eye size={14}/> Before</button></div></div>
         <div className="beauty-canvas-wrap">
-          {source ? <canvas ref={canvas} className="beauty-canvas" aria-label="Makeup preview on your photograph" role="img"/> : <div className="beauty-empty"><ImageIcon size={34}/><h3>Start with a selfie</h3><p>Prove your face clearly from the front. Your image stays in your private workspace.</p></div>}
+          {image ? <canvas key={label} ref={canvas} className="beauty-canvas" aria-label={previewLabel} role="img"/> : <div className="beauty-empty"><ImageIcon size={34}/><h3>Try a selfie</h3><p>Use a clear, front-facing photo in even light.</p></div>}
           {busy&&<div className="beauty-loading" role="status">Working…</div>}
         </div>
         <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event=>{const file=event.target.files?.[0];if(file)void upload(file);event.target.value='';}}/>
-        <div className="beauty-actions"><button className="primary" disabled={busy} onClick={()=>fileInput.current?.click()}><Upload size={16}/>{source?'Change selfie':'Upload selfie'}</button>{photo&&<button className="secondary" disabled={busy} onClick={()=>void deletePhoto()}><Trash2 size={15}/> Delete photo</button>}</div>
+        <div className="beauty-actions"><button className="primary" disabled={busy} onClick={()=>token ? fileInput.current?.click() : onAuth()}><Upload size={16}/>{source?'Change selfie':'Upload selfie'}</button>{photo&&<button className="secondary" disabled={busy} onClick={()=>void deletePhoto()}><Trash2 size={15}/> Delete photo</button>}</div>
         {status&&<p className="beauty-status" role="status">{status}</p>}
         {error&&<p className="beauty-error" role="alert">{error}<button className="text-button" onClick={()=>fileInput.current?.click()}>Try another photo</button></p>}
       </section>
       <section className="panel beauty-controls">
-        <div className="eyebrow">MAKEUP PREVIEW</div>
-        <h2>Paint it your way.</h2>
+        <div className="eyebrow">Makeup</div>
+        <h2>Choose your shades</h2>
         <div className="beauty-categories" role="group" aria-label="Makeup category">{CATEGORIES.map(key=><button key={key} aria-pressed={category===key} className={category===key?'chosen':''} onClick={()=>setCategory(key)}>{LABELS[key]}</button>)}</div>
         <label className="beauty-switch"><input type="checkbox" aria-label={`Enable ${LABELS[category]}`} checked={active.enabled} onChange={event=>update(category,{enabled:event.target.checked})}/> Show {LABELS[category].toLowerCase()}</label>
         {!!palette?.subtype&&<div className="beauty-palette-context"><span>Your palette · {palette.subtype}</span><button className="text-button" onClick={applyPaletteSuggestions}>Apply suggested shades</button><div>{suggestedShades(palette.subtype as Subtype,category).map(shade=><button key={shade.hex} title={`${shade.name} ${shade.hex}`} aria-label={`Apply palette shade ${shade.name}`} style={{background:shade.hex}} onClick={()=>update(category,{shade:shade.hex,enabled:true})}/>)}</div>{onColorStudio&&<button className="text-button" onClick={onColorStudio}>Change palette</button>}</div>}
         <div className="beauty-shades" role="group" aria-label={`${LABELS[category]} shade`}>{SHADES[category].map(shade=><button key={shade.hex} title={shade.name} aria-label={`${LABELS[category]} shade ${shade.name}`} aria-pressed={active.shade===shade.hex} className={active.shade===shade.hex?'chosen':''} onClick={()=>update(category,{shade:shade.hex,enabled:true})}><span style={{background:shade.hex}}/><small>{shade.name}</small></button>)}</div>
         <label className="beauty-intensity">{LABELS[category]} intensity <b>{Math.round(active.intensity*100)}%</b><input type="range" min="0" max="100" value={Math.round(active.intensity*100)} aria-label={`${LABELS[category]} intensity`} onChange={event=>update(category,{intensity:Number(event.target.value)/100,enabled:true})}/></label>
-        <button className="secondary full" onClick={()=>{setEffects(freshEffects());setView('after');setStatus('Makeup reset to your original photo.');}}><RotateCcw size={15}/> Reset makeup</button>
+        <button className="secondary full" onClick={()=>{setEffects(freshEffects());setView('after');setStatus('Makeup reset.');}}><RotateCcw size={15}/> Reset makeup</button>
         <hr/>
         <div className="eyebrow">SAVE YOUR LOOK</div>
         <label>Look name<input maxLength={100} value={name} placeholder="e.g. Eid evening" onChange={event=>setName(event.target.value)}/></label>
         <button className="primary full" disabled={busy||!photo||landmarks.length<400} onClick={()=>void saveLook()}><Sparkles size={16}/> Save beauty look</button>
-        <p className="beauty-note">Overlays are a visual preview. They do not represent a specific product, undertone measurement or guaranteed shade match.</p>
+        <p className="beauty-note">{!source && 'Upload your own selfie to save a look. '}Shades are illustrative and may differ from real products.</p>
       </section>
     </div>
     <section className="panel beauty-looks"><div className="section-heading"><div><h2>Your saved looks <span>{looks.length}</span></h2><p>Reopen a look to restore its exact landmark positions and shades.</p></div></div>
