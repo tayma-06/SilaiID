@@ -16,7 +16,7 @@ from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, Field, StrictBool
 from sqlmodel import Session, select
 
-from .applink import (PHONE, ChargeResult, callback_allowed, get_caas_provider, get_ussd_provider,
+from .applink import (PHONE, ChargeResult, callback_allowed, configured, get_caas_provider, get_ussd_provider,
                       normalize_address)
 from .tailoring_api import apply_tailor_action, lock, now
 
@@ -227,7 +227,7 @@ def install_channel_routes(app, Owner, get, engine, Record):
         callback_allowed(request)
         if os.getenv('APPLINK_USSD_ENABLED') != 'true':
             raise HTTPException(409, 'USSD is not provisioned/enabled.')
-        expected = os.getenv('APPLINK_APPLICATION_ID', '')
+        expected = configured('APPLINK_APP_ID', 'APPLINK_APPLICATION_ID')
         if not expected or not secrets.compare_digest(body.applicationId.encode(), expected.encode()):
             raise HTTPException(403, 'Application mismatch.')
         phone = normalize_address(body.sourceAddress.replace(' ', ''))

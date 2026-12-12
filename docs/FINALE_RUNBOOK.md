@@ -9,7 +9,7 @@ For the team presenting silaiD. Covers the production-ready deadline (16 Decembe
 | 1 | Both approval emails answered (SP account, app) | Team Lead → support@applink.com.bd, +880 1959 97 93 76 | Approval reply received |
 | 2 | Render Blueprint applied (Singapore) | Render dashboard | `/api/v1/health` returns `ok` |
 | 3 | Render outbound IPs added to the app's **Allowed Host Address(es)** | Render → Connect → Outbound; Applink portal | Saved in portal |
-| 4 | Secrets set on Render: `APPLINK_APPLICATION_ID`, `APPLINK_PASSWORD`, `APPLINK_ALLOWED_RECIPIENTS` | Render env | health shows `sms_configured: true` |
+| 4 | Secrets set on Render: `APPLINK_APP_ID`, `APPLINK_PASSWORD`, `APPLINK_ALLOWED_RECIPIENTS` (legacy `APPLINK_APPLICATION_ID` still accepted) | Render env | health shows `sms_configured: true` |
 | 5 | Vercel deployed with `API_URL` | Vercel | App loads, sign-in works |
 | 6 | One approved live SMS (section 4) | Team, consenting test phone | Evidence row filled |
 | 7 | App submitted for approval on Applink, using live APIs | Applink portal | Submission confirmation |

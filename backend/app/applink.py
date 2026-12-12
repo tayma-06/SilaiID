@@ -1,8 +1,10 @@
-"""Server-only AppLink contracts (SMS, USSD, CaaS). No retries or implicit sending.
+"""Server-only AppLink contracts (SMS, USSD, CaaS, subscription notify). No retries or implicit sending.
 
-Contracts: https://dev.applink.com.bd/docs/sms, /docs/ussd, /docs/caas
-(SMS reviewed 2026-11-25; USSD and CaaS reviewed 2026-12-12).
+Contracts: https://dev.applink.com.bd/docs/sms, /docs/ussd, /docs/caas,
+/docs/subscription (SMS reviewed 2026-11-25; USSD, CaaS and subscription 2026-12-12).
 HTTP 200 is not success; S1000 means gateway acceptance, never delivery.
+The subscription notifier reports an existing status only: it never calls
+/subscription/send, so it cannot register, activate, charge or bill a subscriber.
 """
 import ipaddress
 import math
@@ -10,19 +12,33 @@ import os
 import re
 import secrets
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Protocol
 
 import httpx
 from fastapi import HTTPException
 
 API = 'https://api.applink.com.bd'
+DEFAULT_BASE_URL = API
 SMS_URL = API + '/sms/send'
 USSD_URL = API + '/ussd/send'
 CAAS_DEBIT_URL = API + '/caas/direct/debit'
 CAAS_VERIFY_URL = API + '/caas/otp/verify'
+SUBSCRIPTION_NOTIFY_URL = API + '/subscription/notify'
 PHONE = r'\+8801[3-9]\d{8}'
 # Multipart SMS can be billed per part. Cap what a single approved request may cost.
 MAX_SMS_PARTS = 3
+SUBSCRIPTION_STATUSES = frozenset({'REGISTERED', 'UNREGISTERED'})
+SUBSCRIPTION_FREQUENCIES = frozenset({'daily', 'weekly', 'monthly', 'yearly'})
+
+
+def configured(name, legacy=None):
+    """Prefer the current variable name, falling back to a documented alias."""
+    return os.getenv(name) or (os.getenv(legacy, '') if legacy else '')
+
+
+def app_base_url():
+    return (os.getenv('APPLINK_BASE_URL') or DEFAULT_BASE_URL).rstrip('/')
 
 
 def sms_parts(message):
@@ -100,29 +116,42 @@ class SmsResult:
     message_id: str | None = None
 
 
+@dataclass(frozen=True)
+class SubscriptionResult:
+    status: str
+    code: str | None = None
+
+
 class SmsProvider(Protocol):
     def status(self) -> dict: ...
     def can_send_to(self, phone: str) -> bool: ...
     def send(self, phone: str, message: str) -> SmsResult: ...
 
 
+class SubscriptionNotifier(Protocol):
+    def status(self) -> dict: ...
+    def notify(self, phone: str, state: str, frequency: str = 'monthly') -> SubscriptionResult: ...
+
+
 class ApplinkSmsProvider:
     def __init__(self, transport=None):
         self.transport = transport
-        self.application_id = os.getenv('APPLINK_APPLICATION_ID', '')
+        self.base_url = app_base_url()
+        self.sms_url = self.base_url + '/sms/send'
+        self.application_id = configured('APPLINK_APP_ID', 'APPLINK_APPLICATION_ID')
         self.password = os.getenv('APPLINK_PASSWORD', '')
-        self.source = os.getenv('APPLINK_SOURCE_ADDRESS', '')
+        self.source = configured('APPLINK_SENDER_ADDRESS', 'APPLINK_SOURCE_ADDRESS')
         self.recipients = allowlist('APPLINK_ALLOWED_RECIPIENTS')
 
     def status(self):
-        missing = [name for name, value in [('APPLINK_APPLICATION_ID', self.application_id),
+        missing = [name for name, value in [('APPLINK_APP_ID', self.application_id),
                    ('APPLINK_PASSWORD', self.password), ('APPLINK_ALLOWED_RECIPIENTS', self.recipients)] if not value]
         enabled = os.getenv('APPLINK_SMS_ENABLED') == 'true'
         return dict(provider='applink', configured=not missing, enabled=enabled,
                     can_send=enabled and not missing, missing=missing,
                     reason='Live SMS requires operator approval and APPLINK_SMS_ENABLED=true.' if not enabled
                     else ('Server credentials are missing.' if missing else 'Configured; provisioning and delivery remain unverified.'),
-                    endpoint=SMS_URL, live_verified=False, unicode_enabled=unicode_enabled(),
+                    endpoint=self.sms_url, live_verified=False, unicode_enabled=unicode_enabled(),
                     max_parts=MAX_SMS_PARTS)
 
     def can_send_to(self, phone):
@@ -139,7 +168,7 @@ class ApplinkSmsProvider:
         if self.source:
             payload['sourceAddress'] = self.source
         try:
-            body = _post(self.transport, SMS_URL, payload)
+            body = _post(self.transport, self.sms_url, payload)
             if body is None:
                 return SmsResult('unknown')
             code = body.get('statusCode')
@@ -165,6 +194,55 @@ class ApplinkSmsProvider:
             return SmsResult('unknown')
 
 
+class ApplinkSubscriptionNotifier:
+    """Reports an existing subscription state to AppLink.
+
+    This calls only /subscription/notify. It never calls /subscription/send, so it
+    cannot register, activate, charge or bill a subscriber.
+    """
+
+    def __init__(self, transport=None):
+        self.transport = transport
+        self.base_url = app_base_url()
+        self.url = self.base_url + '/subscription/notify'
+        self.application_id = configured('APPLINK_APP_ID', 'APPLINK_APPLICATION_ID')
+        self.password = os.getenv('APPLINK_PASSWORD', '')
+
+    def status(self):
+        missing = [name for name, value in [('APPLINK_APP_ID', self.application_id),
+                   ('APPLINK_PASSWORD', self.password)] if not value]
+        enabled = os.getenv('APPLINK_SUBSCRIPTION_NOTIFY_ENABLED') == 'true'
+        return dict(provider='applink', configured=not missing, enabled=enabled,
+                    can_notify=enabled and not missing, missing=missing,
+                    reason='Subscription notifications require APPLINK_SUBSCRIPTION_NOTIFY_ENABLED=true.' if not enabled
+                    else ('Server credentials are missing.' if missing else 'Configured; delivery remains unverified.'),
+                    endpoint=self.url, live_verified=False, activates_subscription=False)
+
+    def notify(self, phone, state, frequency='monthly'):
+        if not self.status()['can_notify']:
+            raise PermissionError('Subscription notifications are disabled or unconfigured.')
+        if normalize_address(phone) != phone:
+            raise ValueError('Invalid subscriber phone.')
+        if state not in SUBSCRIPTION_STATUSES or frequency not in SUBSCRIPTION_FREQUENCIES:
+            raise ValueError('Invalid subscription notification.')
+        payload = dict(version='1.0', applicationId=self.application_id, password=self.password,
+                       subscriberId='tel:' + phone, frequency=frequency, status=state,
+                       timeStamp=datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S'))
+        try:
+            body = _post(self.transport, self.url, payload)
+            if body is None:
+                return SubscriptionResult('unknown')
+            code = body.get('statusCode')
+            if code == 'S1000':
+                return SubscriptionResult('accepted', code)
+            if isinstance(code, str) and re.fullmatch(r'E\d{4}', code):
+                return SubscriptionResult('rejected', code)
+            return SubscriptionResult('unknown')
+        except (httpx.HTTPError, ValueError, TypeError):
+            # Do not expose exceptions, credentials or raw gateway messages.
+            return SubscriptionResult('unknown')
+
+
 def get_sms_provider() -> SmsProvider:
     return ApplinkSmsProvider()
 
@@ -179,7 +257,7 @@ class ApplinkUssdProvider:
 
     def __init__(self, transport=None):
         self.transport = transport
-        self.application_id = os.getenv('APPLINK_APPLICATION_ID', '')
+        self.application_id = configured('APPLINK_APP_ID', 'APPLINK_APPLICATION_ID')
         self.password = os.getenv('APPLINK_PASSWORD', '')
 
     def enabled(self):
@@ -221,7 +299,7 @@ class ApplinkCaasProvider:
 
     def __init__(self, transport=None):
         self.transport = transport
-        self.application_id = os.getenv('APPLINK_APPLICATION_ID', '')
+        self.application_id = configured('APPLINK_APP_ID', 'APPLINK_APPLICATION_ID')
         self.password = os.getenv('APPLINK_PASSWORD', '')
         self.payers = allowlist('APPLINK_CAAS_ALLOWED_PAYERS')
 
@@ -285,3 +363,7 @@ class ApplinkCaasProvider:
 
 def get_caas_provider():
     return ApplinkCaasProvider()
+
+
+def get_subscription_notifier() -> SubscriptionNotifier:
+    return ApplinkSubscriptionNotifier()

@@ -16,7 +16,14 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     report = dict(status=ApplinkSmsProvider().status(), credentials={name: bool(os.getenv(name)) for name in
-                  ['APPLINK_APPLICATION_ID','APPLINK_PASSWORD','APPLINK_ALLOWED_RECIPIENTS']},
+                  ['APPLINK_APP_ID','APPLINK_APPLICATION_ID','APPLINK_PASSWORD','APPLINK_ALLOWED_RECIPIENTS',
+                   'APPLINK_SENDER_ADDRESS','APPLINK_SOURCE_ADDRESS']},
+                  subscription_notify_enabled=os.getenv('APPLINK_SUBSCRIPTION_NOTIFY_ENABLED') == 'true',
+                  subscription_webhook=dict(
+                      path='/api/v1/applink/webhooks/subscription',
+                      credentials_configured=bool((os.getenv('APPLINK_APP_ID') or os.getenv('APPLINK_APPLICATION_ID')) and os.getenv('APPLINK_PASSWORD')),
+                      allowed_ips_configured=bool(os.getenv('APPLINK_CALLBACK_ALLOWED_IPS')),
+                      trusted_proxy_hops=os.getenv('APPLINK_TRUSTED_PROXY_HOPS') or '0'),
                   sms_attempted=False, live_transaction_verified=False,
                   callbacks_configured=bool(os.getenv('APPLINK_CALLBACK_TOKEN') and os.getenv('APPLINK_CALLBACK_ALLOWED_IPS')),
                   phone_verification_enabled=False, network=None)

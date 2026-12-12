@@ -21,7 +21,7 @@ Exact remaining steps for one live test:
 1. Send the unsent Team Lead support email in [APPLINK_SETUP.md](APPLINK_SETUP.md); request SMS-only provisioning, sandbox/test access, the accepted Allowed Host Address(es) format, a small test quota, approved sender, delivery reports, callback source IPs and optional inbound keyword/shortcode.
 2. Confirm non-subscription transactional SMS, tariff, charged party, test allowance and the exact consenting recipient/network. Do not select Subscription, CaaS or USSD for this milestone.
 3. Obtain the application ID and API key from the approved portal/registered email. Never place them in this repository, frontend or chat.
-4. Provision the actual backend public egress IP in the portal and whitelist the exact E.164 test phone. Configure `APPLINK_APPLICATION_ID`, `APPLINK_PASSWORD`, `APPLINK_ALLOWED_RECIPIENTS`, optional `APPLINK_SOURCE_ADDRESS`, callback token/IPs and optional inbound settings privately on the backend only.
+4. Provision the actual backend public egress IP in the portal and whitelist the exact E.164 test phone. Configure `APPLINK_APP_ID`, `APPLINK_PASSWORD`, `APPLINK_ALLOWED_RECIPIENTS`, optional `APPLINK_SENDER_ADDRESS`, optional `APPLINK_BASE_URL`, callback token/IPs and optional inbound settings privately on the backend only. Legacy `APPLINK_APPLICATION_ID` / `APPLINK_SOURCE_ADDRESS` names still fall back.
 5. Stand up a trusted HTTPS ingress for `POST /api/v1/applink/sms/report` and, if provisioned, `/api/v1/applink/sms/receive`; it must inject the callback token after allowlisting AppLink's source IPs. Start Uvicorn with `--no-proxy-headers`.
 6. Record approval of the exact recipient, preview, message count, provider/destination, tariff and charged party. Only then set `APPLINK_SMS_ENABLED=true` and restart the backend.
 7. Create the request in the UI, approve the exact preview, click send once, and record gateway status/request/message IDs, provider code, matched delivery receipt and actual handset receipt separately. Reconcile any `unknown` result before any new attempt; disable sending again after the test.
@@ -56,15 +56,18 @@ Existing `record` JSON envelopes store `tailoring_request`; no schema migration,
 
 | Variable | Requirement |
 |---|---|
-| `APPLINK_APPLICATION_ID` | Approved application ID |
+| `APPLINK_APP_ID` | Approved application ID. Legacy alias `APPLINK_APPLICATION_ID` is still accepted. |
 | `APPLINK_PASSWORD` | API password/key issued by AppLink, loaded privately |
-| `APPLINK_SOURCE_ADDRESS` | Optional approved sender/alias; omit to use provisioned default |
+| `APPLINK_SENDER_ADDRESS` | Optional approved sender/alias; omit to use provisioned default. Legacy alias `APPLINK_SOURCE_ADDRESS` is still accepted. |
+| `APPLINK_BASE_URL` | Default `https://api.applink.com.bd`; override only for sandbox/testing |
 | `APPLINK_ALLOWED_RECIPIENTS` | Exact consenting E.164 test recipients; comma separated; broadcasts unsupported |
 | `APPLINK_SMS_ENABLED` | Default false; set true only after explicit cost/recipient/test approval |
-| `APPLINK_INBOUND_ENABLED` | Default false; enable only with confirmed inbound provisioning |
+| `APPLINK_SUBSCRIPTION_NOTIFY_ENABLED` | Default false; enables the outbound `/subscription/notify` reporter only. Inbound callback mirroring is independent. |
+| `APPLINK_CALLBACK_ALLOWED_IPS` | Comma-separated IP/CIDRs allowed to call the subscription webhook. Unset skips the IP check (body credentials still required). |
+| `APPLINK_TRUSTED_PROXY_HOPS` | Number of trusted proxies in front of the app; set to `1` on Render so the closest forwarded hop is used for the IP check. |
+| `APPLINK_INBOUND_ENABLED` | Default false; enable only with confirmed inbound SMS provisioning |
 | `APPLINK_INBOUND_KEYWORD` | Assigned keyword on shared shortcode; omit only for confirmed dedicated routing |
 | `APPLINK_CALLBACK_TOKEN` | At least 32 random characters, supplied by verified ingress gateway |
-| `APPLINK_CALLBACK_ALLOWED_IPS` | Socket-peer gateway IP/CIDRs allowed by backend |
 
 `GET /sms/status` reports configuration only and does not authenticate to AppLink or claim live verification. Operator checks still required: application approval/active SMS service, whitelisted outbound host IP, supported test subscriber/network, sender, quotas, subscription requirement and tariff/charged party. The documentation includes charging errors, so never assume SMS is free even when no CaaS endpoint is used.
 
@@ -74,14 +77,31 @@ Public HTTPS callback paths, once a deployment is approved:
 
 - `POST /api/v1/applink/sms/report`
 - `POST /api/v1/applink/sms/receive`
+- `POST /api/v1/applink/webhooks/subscription` (Subscriber Notification callback)
 
 The report route uses the provider's `messageId` to correlate the report's `requestId`, plus matching destination. Late nonterminal receipts cannot regress a terminal delivery result. Duplicate receipts are acknowledged only after matching a stored request. An unmatched report returns 409 and is not falsely acknowledged as persisted. Confirm provider retries and ID mapping during live provisioning, especially a receipt arriving before the send response is stored.
 
-The public documentation does not specify a signed callback scheme. We therefore do not fabricate HMAC verification. Both callback routes currently require a secret header AND an allowlisted socket peer. Configure a trusted ingress that verifies AppLink's documented-to-you source IPs, strips any caller-supplied `X-Applink-Callback-Token`, injects the configured secret, and forwards only these routes to loopback. Restrict direct backend access. Configure `APPLINK_CALLBACK_ALLOWED_IPS` to that gateway peer, not arbitrary forwarded headers. Start Uvicorn with **`--no-proxy-headers`** for this arrangement.
+The public documentation does not specify a signed callback scheme. We therefore do not fabricate HMAC verification. Both SMS callback routes currently require a secret header AND an allowlisted socket peer. The subscription webhook differs: it authenticates the documented `applicationId`/`password` body fields and optionally enforces `APPLINK_CALLBACK_ALLOWED_IPS`, because AppLink's callback contract carries credentials rather than a shared header. Configure a trusted ingress that verifies AppLink's documented-to-you source IPs, strips any caller-supplied `X-Applink-Callback-Token`, injects the configured secret, and forwards only these routes to loopback. Restrict direct backend access. Configure `APPLINK_CALLBACK_ALLOWED_IPS` to that gateway peer, not arbitrary forwarded headers. Start Uvicorn with **`--no-proxy-headers`** for this arrangement.
 
 If AppLink can supply an agreed authenticated header directly, confirm it and allowlist their actual callback source IPs instead. These header/IP arrangements require provisioning confirmation; they are not asserted to be native AppLink features. Do not disable authentication to make a callback appear successful. A generic tunnel exposing port 8000 without this verified ingress is insufficient.
 
 Inbound replies use `KEYWORD ACCEPT REFERENCE` or `KEYWORD DECLINE REFERENCE` when a shared shortcode needs the assigned keyword. The handler also accepts the unprefixed form for provisioned routes that strip it. Only the addressed phone and matching application may respond. Arbitrary inbound text is not stored and replies never trigger automatic outbound SMS. Masked subscriber addresses and other inbound routing conventions require explicit adaptation after provisioning confirmation.
+
+## Subscription notifications (outbound reporter + inbound callback)
+
+Subscription status flows in two independent directions. Neither direction can register, activate, charge or bill a subscriber, and `/subscription/send` is never called.
+
+**Outbound reporter (disabled by default).** `POST /api/v1/applink/subscription/notify` is an authenticated, consent-gated route that calls AppLink's documented **outbound** `POST /subscription/notify` endpoint (`backend/app/applink.py`, `backend/app/subscription_api.py`). It reports an observed `REGISTERED` or `UNREGISTERED` state for one consenting subscriber and records the gateway result as `accepted`, `rejected` or `unknown`. Notifications are opt-in, idempotent by owner + `request_id`, and never automatic. `GET /api/v1/applink/subscription/status` reports configuration only; the notify route returns 409 until `APPLINK_SUBSCRIPTION_NOTIFY_ENABLED=true` and credentials are present.
+
+**Inbound callback (safe to register).** `POST /api/v1/applink/webhooks/subscription` is the **Subscriber Notification** callback AppLink invokes when a subscriber's status or frequency changes; it is configured in the portal under the Subscription API settings (`backend/app/subscription_webhook.py`). The handler always returns HTTP 200 with `{"statusCode":"S1000","statusDetail":"Success"}`, acknowledges immediately and processes in a background task, and never calls AppLink or sends SMS. It validates the payload's documented `applicationId` + `password` with a constant-time comparison, discarding everything unless both `APPLINK_APP_ID` and `APPLINK_PASSWORD` are configured, optionally restricts the source IP via `APPLINK_CALLBACK_ALLOWED_IPS`, and stores an idempotent local mirror under record kind `subscription_status`. Duplicate events are deduplicated by `subscriberId + status + timeStamp`, the newest status wins, and event history is bounded. The password is never persisted or logged.
+
+| Method | Path | Direction | Purpose |
+|---|---|---|---|
+| GET | `/applink/subscription/status` | local | Safe outbound configuration status |
+| POST | `/applink/subscription/notify` | outbound | `{phone,consent:true,status,frequency,request_id}`; status report (409 unless enabled) |
+| POST | `/applink/webhooks/subscription` | inbound | Subscriber Notification callback from AppLink |
+
+Register `https://silaiid-api.onrender.com/api/v1/applink/webhooks/subscription` as the portal's **Subscriber Notification URL**. It is intentionally a different path from the outbound `/subscription/notify` route. AppLink does not sign callbacks, so the source-IP allowlist is the strongest control: set `APPLINK_CALLBACK_ALLOWED_IPS` once AppLink publishes its callback source IPs, and on Render set `APPLINK_TRUSTED_PROXY_HOPS=1` so the closest forwarded hop is used.
 
 ## Phone verification boundary
 
@@ -134,6 +154,7 @@ The backend and SMS UI tests use mock providers/transports and isolated test rec
 - After restarting the final backend, the new unsent request was read via a separate SQLite connection and authenticated frontend proxy; the successful real AI job and PDF remained retrievable. No SMS send endpoint was invoked in this live local test.
 - No browser surface is connected: this is jsdom/HTTP verification, not visual native browser acceptance. Application remains available at http://127.0.0.1:3000.
 - **Re-verified 25 November 2026:** 27 backend tests, 3 mocked SMS UI tests (the opt-in real-workflow test was skipped because the local AI services were intentionally not started), TypeScript and production build passed again. The DNS/TLS-only readiness check passed. No SMS, OTP, subscription, charging, Qwen or try-on inference was invoked.
+- **Re-verified 12 December 2026:** **89 backend tests passed** after reconciling with the rewritten `origin/main`, including 11 outbound subscription-notifier tests and 14 inbound Subscriber Notification callback tests (valid ACK + mirror, duplicate idempotency, newest-wins/non-regression, wrong appId/password discarded, unconfigured credentials discarded, IP allowlist, trusted proxy hop, malformed-schema ACK, outbound-independent mirroring). The teammate's SMS/USSD/CaaS/vision tests also pass alongside them. 23 frontend tests passed (1 opt-in real-model test skipped); TypeScript typecheck and production build passed. All new tests use mocked/isolated records; no network call, SMS, OTP, subscription or charge was made.
 
 [Sanitized execution evidence](applink-verification.json). Live gateway acceptance, carrier delivery and a real handset reply remain blocked by provisioning, credentials, callback infrastructure and explicit approval of the specific test/cost.
 

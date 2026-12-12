@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy import update
 from sqlmodel import Session, select
 
-from .applink import (PHONE, MAX_SMS_PARTS, callback_allowed, get_caas_provider, get_sms_provider,
+from .applink import (PHONE, MAX_SMS_PARTS, callback_allowed, configured, get_caas_provider, get_sms_provider,
                       normalize_address, sms_parts, unicode_enabled)
 
 lock = RLock()
@@ -245,7 +245,7 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
         callback_allowed(request)
         if os.getenv('APPLINK_INBOUND_ENABLED') != 'true':
             raise HTTPException(409, 'Inbound SMS is not provisioned/enabled.')
-        expected = os.getenv('APPLINK_APPLICATION_ID', '')
+        expected = configured('APPLINK_APP_ID', 'APPLINK_APPLICATION_ID')
         if not expected or not secrets.compare_digest(body.applicationId.encode(), expected.encode()):
             raise HTTPException(403, 'Application mismatch.')
         phone = normalize_address(body.sourceAddress)

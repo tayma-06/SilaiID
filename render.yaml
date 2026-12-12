@@ -27,19 +27,27 @@ services:
         value: "false"
       - key: PYTHONUNBUFFERED
         value: "1"
-      # AppLink SMS. Secrets use sync:false so Render asks for them at Blueprint
-      # apply instead of storing them in git. Keep sending off until the one
-      # approved live test.
+      # AppLink. Secrets use sync:false so Render asks for them at Blueprint
+      # apply instead of storing them in git. Keep SMS/reporting off until the
+      # one approved live test. Legacy APPLINK_APPLICATION_ID /
+      # APPLINK_SOURCE_ADDRESS are still accepted if already configured.
+      # The inbound Subscriber Notification callback needs no extra flag:
+      # register https://<service>.onrender.com/api/v1/applink/webhooks/subscription.
+      # APPLINK_TRUSTED_PROXY_HOPS=1 makes its source-IP check use Render's hop.
       - key: APPLINK_SMS_ENABLED
         value: "false"
-      - key: APPLINK_APPLICATION_ID
+      - key: APPLINK_APP_ID
         sync: false
       - key: APPLINK_PASSWORD
         sync: false
       - key: APPLINK_ALLOWED_RECIPIENTS
         sync: false
-      - key: APPLINK_SOURCE_ADDRESS
+      - key: APPLINK_SENDER_ADDRESS
         sync: false
+      - key: APPLINK_BASE_URL
+        value: "https://api.applink.com.bd"
+      - key: APPLINK_SUBSCRIPTION_NOTIFY_ENABLED
+        value: "false"
       - key: APPLINK_TRUSTED_PROXY_HOPS
         value: "1"
       # Optional channels; all off until AppLink provisions them.
