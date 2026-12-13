@@ -19,6 +19,8 @@ import PersonalColorStudio from "./components/PersonalColorStudio";
 import VirtualTryOn from "./components/VirtualTryOn";
 import CompleteMyLook, { LookHandoff } from "./components/CompleteMyLook";
 import AvatarStudio from "./components/AvatarStudio";
+import PhotoMeasurements from "./components/PhotoMeasurements";
+import { mergeReading } from "./lib/photoMeasurements";
 import Mascot from "./components/Mascots";
 import {
   ArrowUpRight,
@@ -1608,6 +1610,15 @@ export default function App() {
                     </label>
                   </div>
                   <MeasurementGuide />
+                  <PhotoMeasurements
+                    mode="body"
+                    onApply={(reading) =>
+                      setMeasurement((current) => ({
+                        ...mergeReading(current, reading, current.unit),
+                        approved: false,
+                      }))
+                    }
+                  />
                   {measurementWarnings(measurement).map((w) => (
                     <p className="measurement-warning" role="alert" key={w}>
                       {w}
