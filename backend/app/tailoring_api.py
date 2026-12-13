@@ -229,7 +229,15 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
         callback_allowed(request)
         phone = normalize_address(body.destinationAddress)
         with lock, Session(engine) as session:
-            matches = [r for r in all_requests(session) if json.loads(r.payload).get('provider_message_id') == body.requestId]
+            # AppLink's docs do not pin which send-response id the report echoes
+            # as `requestId` (the top-level requestId or the per-destination
+            # messageId). Both are stored from the gateway response, so accept
+            # either, still require the unique matching destination, and reject
+            # reports that match neither.
+            def matches(row):
+                data = json.loads(row.payload)
+                return body.requestId in (data.get('provider_message_id'), data.get('provider_request_id'))
+            matches = [r for r in all_requests(session) if matches(r)]
             if len(matches) != 1 or json.loads(matches[0].payload)['phone'] != phone:
                 raise HTTPException(409, 'No matching SMS delivery record.')
             row = matches[0]; data = json.loads(row.payload)

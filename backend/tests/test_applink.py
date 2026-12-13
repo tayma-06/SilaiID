@@ -131,7 +131,10 @@ def test_delivery_auth_correlation_replay_and_out_of_order_callback(setup,monkey
     headers=callbacks(monkeypatch)
     body=dict(destinationAddress='tel:'+PHONE,timeStamp='20261125120000',requestId=p.mock_message_id,deliveryStatus='DELIVERED')
     assert client.post('/api/v1/applink/sms/report',json=body).status_code==403
-    assert client.post('/api/v1/applink/sms/report',headers=headers,json=dict(body,requestId=p.mock_request_id)).status_code==409
+    # Either gateway-issued id (top-level requestId or per-destination messageId)
+    # correlates a report; an id we never stored does not.
+    assert client.post('/api/v1/applink/sms/report',headers=headers,json=dict(body,requestId=p.mock_request_id)).json()['statusCode']=='S1000'
+    assert client.post('/api/v1/applink/sms/report',headers=headers,json=dict(body,requestId='REQUEST-NOT-OURS')).status_code==409
     assert client.post('/api/v1/applink/sms/report',headers=headers,json=dict(body,destinationAddress='tel:+8801911111111')).status_code==409
     for _ in range(2):assert client.post('/api/v1/applink/sms/report',headers=headers,json=body).json()['statusCode']=='S1000'
     client.post('/api/v1/applink/sms/report',headers=headers,json=dict(body,deliveryStatus='ACCEPTED'))

@@ -214,6 +214,8 @@ def test_charge_notification_requires_gate_and_known_reference(setup, monkeypatc
     assert client.post('/api/v1/applink/caas/notify', json=notice).status_code == 403
     headers = callbacks(monkeypatch)
     assert client.post('/api/v1/applink/caas/notify', headers=headers, json=dict(notice, externalTrxId='999')).status_code == 409
+    # externalTrxId correlates the attempt; a mismatched internalTrxId is rejected too.
+    assert client.post('/api/v1/applink/caas/notify', headers=headers, json=dict(notice, internalTrxId='INT-OTHER')).status_code == 409
     assert client.post('/api/v1/applink/caas/notify', headers=headers, json=notice).json()['statusCode'] == 'S1000'
     saved = client.get('/api/v1/tailoring-requests/' + record['id'], headers=h).json()['payment']
     assert saved['status'] == 'paid' and saved['notification']['paid_amount'] == '5.00'
