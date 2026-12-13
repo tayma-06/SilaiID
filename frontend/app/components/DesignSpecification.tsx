@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {editValue, limits, fields as dimensions} from '../lib/photoMeasurements';
 type Item=Record<string,any>;
 
 export function ConstructionEditor({design,onChange}:{design:Item;onChange:(value:Item)=>void}){
@@ -12,7 +13,16 @@ export function ConstructionEditor({design,onChange}:{design:Item;onChange:(valu
   <p className="small-text">These details are saved in your specification. The garment illustration does not render every construction detail. Leave unknown values blank; the sheet will ask your tailor to confirm them.</p>
   {fields.map(([key,label,max])=><label key={key}>{label}<textarea maxLength={max} value={details[key]||''} onChange={e=>onChange({...design,construction:{...details,[key]:e.target.value}})}/></label>)}
   <h3>Finished garment dimensions (optional, cm)</h3><p>Enter only dimensions you know. These are separate from body measurements and do not include automatically calculated ease or seam allowance.</p>
-  <div className="measurement-fields">{['bust','waist','hip','sleeve','length'].map(key=><label key={key}>Finished {key} (cm)<input type="number" min="0.1" max={key==='sleeve'?150:key==='length'?250:300} step="any" value={design.finished_dimensions?.[key]??''} onChange={e=>onChange({...design,finished_dimensions:{...design.finished_dimensions,[key]:e.target.value===''?null:Number(e.target.value)}})}/></label>)}</div>
+  <div className="measurement-fields">
+    {dimensions.map(key => <label key={key}>Finished {key} (cm)
+      {design.finished_dimensions?.photo_estimates?.includes(key) && <span>Photo estimate</span>}
+      <input type="number" min="0.1" max={limits[key]} step="any"
+        value={design.finished_dimensions?.[key] ?? ''}
+        onChange={e => onChange({...design, finished_dimensions: editValue(
+          design.finished_dimensions || {}, key, e.target.value === '' ? null : Number(e.target.value)
+        )})}/>
+    </label>)}
+  </div>
  </details>;
 }
 

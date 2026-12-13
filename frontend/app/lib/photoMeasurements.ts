@@ -69,7 +69,7 @@ export function estimate(front: Guides, side: Guides, heightCm: number, sleevePo
     const depth = section(side, key, heightCm);
     if (!across || !depth) continue;
     // Block visibly mismatched rows, e.g. a waist paired with a hip.
-    if (Math.abs(across.level - depth.level) > .05) {
+    if (Math.abs(across.level - depth.level) > .05 + Number.EPSILON) {
       issues[key] = 'Match the line height in both photos.';
       continue;
     }
