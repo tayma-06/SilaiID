@@ -1174,6 +1174,7 @@ export default function App() {
                       {palettes.map((c) => (
                         <button
                           aria-label={"Choose " + c}
+                          aria-pressed={design.color === c}
                           key={c}
                           style={{ background: c }}
                           className={design.color === c ? "chosen" : ""}
