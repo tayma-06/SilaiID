@@ -320,7 +320,10 @@ class ApplinkCaasProvider:
         enabled = os.getenv('APPLINK_CAAS_ENABLED') == 'true'
         configured = bool(self.application_id and self.password and self.payers and self.price())
         return dict(enabled=enabled, configured=configured, can_charge=enabled and configured,
-                    price=self.price(), currency='BDT')
+                    price=self.price(), currency='BDT',
+                    brief_payments_enabled=enabled and os.getenv('APPLINK_CAAS_BRIEF_ENABLED') == 'true',
+                    premium_ai_available=False, live_verified=False,
+                    reason='Premium AI billing awaits an approved product, tariff and provisioning.')
 
     def can_charge(self, phone):
         return self.status()['can_charge'] and phone in self.payers

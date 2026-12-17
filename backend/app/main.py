@@ -22,6 +22,7 @@ from .vision_api import install_vision_routes
 from .tailoring_api import install_tailoring_routes
 from .applink_channels_api import install_channel_routes
 from .subscription_api import install_subscription_routes
+from .customer_updates import install_customer_updates
 from .subscription_webhook import install_subscription_webhook
 from .beauty_api import install_beauty_routes
 from .color_api import ColorPreference, install_color_routes
@@ -310,6 +311,7 @@ def notifications(owner: Owner): return listing(owner,'notification')
 
 install_vision_routes(app, Owner, get, put, listing, UPLOADS)
 install_tailoring_routes(app, Owner, get, put, listing, engine, Record)
+install_customer_updates(app, Owner, get, engine, Record)
 install_channel_routes(app, Owner, get, engine, Record)
 install_subscription_routes(app, Owner, put, engine, Record)
 install_subscription_webhook(app, engine, Record)

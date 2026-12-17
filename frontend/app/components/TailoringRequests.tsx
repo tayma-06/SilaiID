@@ -1,12 +1,13 @@
 'use client';
 import {useEffect,useState} from 'react';
+import CustomerStatusSms from './CustomerStatusSms';
 
 type Item=Record<string,any>;
 type Api=(path:string,method?:string,body?:any)=>Promise<any>;
 
 const TERMINAL=['rejected','unknown','expired','deleted','undeliverable'];
 // A sent request is "live" while the tailor can still reply (accept/decline, then ready).
-const awaitingTailor=(r:Item)=>['accepted','delivered'].includes(r.status)&&r.tailor_response!=='declined'&&!r.fulfilment&&!TERMINAL.includes(r.status);
+const awaitingTailor=(r:Item)=>['accepted','delivered'].includes(r.status)&&r.tailor_response!=='declined'&&r.fulfilment!=='ready'&&!TERMINAL.includes(r.status);
 const via=(channel?:string)=>channel?` via ${channel.toUpperCase()}`:'';
 
 export default function TailoringRequests({design,token,api,pollMs=10000}:{design:Item;token:string;api:Api;pollMs?:number}){
@@ -23,7 +24,7 @@ export default function TailoringRequests({design,token,api,pollMs=10000}:{desig
  useEffect(()=>{if(!token||!live)return;const t=setInterval(()=>{api('/tailoring-requests').then(r=>setRequests(r.filter((x:Item)=>x.design_id===design.id))).catch(()=>{})},pollMs);return()=>clearInterval(t)},[token,live,design.id,pollMs]); // eslint-disable-line react-hooks/exhaustive-deps
  async function act(action:()=>Promise<void>){setBusy(true);setError('');try{await action()}catch(e){setError(e instanceof Error?e.message:'Request failed.')}finally{setBusy(false)}}
  const pending=requests.find(r=>r.status==='awaiting_approval'&&r.version===design.versions?.length);
- const caas=status?.caas,payment=pending?.payment,mustPay=!!caas?.enabled&&payment?.status!=='paid';
+ const caas=status?.caas,payment=pending?.payment;
  return <section aria-label="Tailoring SMS request">
   <h3>Send a tailoring request</h3>
   <p className="small-text">Share a garment summary and request reference through Applink. Measurements, photographs and personal notes are excluded. Gateway acceptance does not mean delivery.</p>
@@ -36,8 +37,8 @@ export default function TailoringRequests({design,token,api,pollMs=10000}:{desig
   })}>Create tailoring request (no SMS yet)</button>
   {pending&&<div className="info stack"><strong>SMS preview · {pending.phone}</strong><p>{pending.message}</p>
    <small>{pending.sms_parts||1} SMS part{(pending.sms_parts||1)>1?'s':''}{(pending.sms_parts||1)>1?' — each part may be billed':''}</small>
-   {caas?.enabled&&<div aria-label="Mobile balance payment">
-    <strong>Pay for this brief · BDT {caas.price}</strong>
+   {caas?.brief_payments_enabled&&<div aria-label="Mobile balance payment">
+    <strong>Optional brief payment · BDT {caas.price}</strong>
     {payment?.status==='paid'?<p>Payment confirmed{payment.code?` (${payment.code})`:''}.</p>:payment?.status==='otp_sent'?<>
      <label>Code sent to {payment.payer}<input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,''))}/></label>
      {payment.otp_attempts>0&&<p role="alert">That code was not accepted. Try again.</p>}
@@ -52,7 +53,7 @@ export default function TailoringRequests({design,token,api,pollMs=10000}:{desig
     </>}
    </div>}
    <label className="checkbox"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>I approve this exact SMS and recipient. Carrier charges may apply.</label>
-   <button className="secondary full" disabled={busy||!approved||!status?.can_send||mustPay} onClick={()=>act(async()=>{
+   <button className="secondary full" disabled={busy||!approved||!status?.can_send} onClick={()=>act(async()=>{
     await api(`/tailoring-requests/${pending.id}/send`,'POST',{approved:true});setApproved(false);await refresh();
    })}>Send approved Applink SMS</button>
    {!status?.can_send&&<p>Live sending is disabled until operator approval, credentials and provisioning are complete.</p>}
@@ -61,6 +62,8 @@ export default function TailoringRequests({design,token,api,pollMs=10000}:{desig
   <button className="text-button" disabled={busy||!token} onClick={()=>act(refresh)}>Refresh tailoring request status</button>
   {requests.map(r=><div className="feedback-item" key={r.id}><strong>Request {r.reference} · Design v{r.version}</strong><p>SMS: {r.status}{r.provider_code?` (${r.provider_code})`:''}</p><p>Tailor response: {r.tailor_response?r.tailor_response+via(r.responded_via):'Not received'}</p>
    {r.fulfilment==='ready'&&<p><strong>Ready for pickup</strong>{via(r.ready_via)}</p>}
+   {r.fulfilment==='sewing'&&<p><strong>Sewing in progress</strong>{via(r.progress_via)}</p>}
+   <CustomerStatusSms id={r.id} api={api} canSend={!!status?.can_send}/>
    {r.payment&&<p>Payment: {r.payment.status}</p>}
    {awaitingTailor(r)&&<small>Waiting for the tailor's reply by SMS or USSD…</small>}
    {r.status==='unknown'&&<p>Outcome unknown. Do not resend automatically; reconcile with Applink first.</p>}

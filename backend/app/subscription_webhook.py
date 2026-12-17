@@ -8,8 +8,8 @@ so it cannot register, activate, charge or bill a subscriber.
 Contract: https://github.com/hSenidMobileCPaaS/Applink-as-a-skill (references/07-callbacks.md, 04-subscription.md).
 AppLink signs nothing, so we validate applicationId and the shared password in
 the body in constant time, plus an optional source-IP allowlist. Every payload,
-including invalid ones, is acknowledged with S1000 and then discarded, as the
-callback contract requires.
+including invalid ones, is acknowledged with S1000 unless durable processing of
+a valid event fails; invalid notifications are discarded.
 """
 import hashlib
 import ipaddress
@@ -20,12 +20,14 @@ from datetime import datetime, timezone
 from threading import RLock
 from typing import Literal
 
-from fastapi import BackgroundTasks, Request
+from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
-from sqlmodel import Session
+from sqlmodel import Session, select
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 
-from .applink import configured
+from .applink import configured, normalize_address
 
 lock = RLock()
 KIND = 'subscription_status'
@@ -99,45 +101,66 @@ def authorized(event, request):
             and secrets.compare_digest(event.password.encode(), expected_password.encode()))
 
 
+def subscriber_record(session, Record, subscriber):
+    """Read canonical and pre-audit phone keys without deleting teammate data."""
+    phone = normalize_address(subscriber)
+    forms = [subscriber]
+    if phone:
+        forms = ['tel:' + phone.removeprefix('+'), 'tel:' + phone, phone, phone.removeprefix('+')]
+    keys = [hashlib.sha256((OWNER + '\0' + value).encode()).hexdigest()[:24] for value in forms]
+    rows = session.exec(select(Record).where(
+        Record.id.in_(keys), Record.owner == OWNER, Record.kind == KIND)).all()
+    return max(rows, key=lambda row: parse_timestamp(json.loads(row.payload).get('last_event_timestamp'))
+               or datetime.min, default=None)
+
+
 def apply_event(engine, Record, event, timestamp):
     """Idempotently mirror one notification. Never calls AppLink."""
-    subscriber = event.subscriberId.strip()
+    phone = normalize_address(event.subscriberId.strip())
+    subscriber = 'tel:' + phone.removeprefix('+') if phone else event.subscriberId.strip()
     key = hashlib.sha256((OWNER + '\0' + subscriber).encode()).hexdigest()[:24]
-    with lock, Session(engine) as session:
-        row = session.get(Record, key)
-        if row and (row.owner != OWNER or row.kind != KIND):
-            return
-        data = json.loads(row.payload) if row else dict(subscriber_id=subscriber, events=[])
-        events = list(data.get('events', []))
-        if any(item.get('status') == event.status and item.get('timestamp') == event.timeStamp
-               and item.get('frequency') == event.frequency for item in events):
-            return
-        events.append(dict(status=event.status, timestamp=event.timeStamp,
-                           frequency=event.frequency, received_at=now()))
-        data['events'] = events[-MAX_EVENTS:]
-        # Keep the newest observed state; a late/out-of-order event is recorded
-        # but cannot regress the current status.
-        latest = parse_timestamp(data.get('last_event_timestamp', ''))
-        if latest is None or timestamp >= latest:
-            data.update(subscription_status=event.status, frequency=event.frequency,
-                        last_event_timestamp=event.timeStamp, last_event_at=now())
-        data.update(subscriber_id=subscriber, provider='applink', updated=now())
-        if row:
-            row.payload = json.dumps(data)
-            session.add(row)
-        else:
-            session.add(Record(id=key, owner=OWNER, kind=KIND, payload=json.dumps(data)))
-        try:
-            session.commit()
-        except Exception:
-            # A concurrent duplicate already wrote the record; dropping a
-            # duplicate is safe and AppLink may redeliver.
-            session.rollback()
+    for attempt in range(4):
+        with lock, Session(engine) as session:
+            row = subscriber_record(session, Record, subscriber)
+            target_key = row.id if row else key
+            if row and (row.owner != OWNER or row.kind != KIND):
+                return
+            data = json.loads(row.payload) if row else dict(subscriber_id=subscriber, events=[])
+            events = list(data.get('events', []))
+            if any(item.get('status') == event.status and item.get('timestamp') == event.timeStamp
+                   and item.get('frequency') == event.frequency for item in events):
+                return
+            events.append(dict(status=event.status, timestamp=event.timeStamp,
+                               frequency=event.frequency, received_at=now()))
+            data['events'] = events[-MAX_EVENTS:]
+            # Keep the newest observed state; a late/out-of-order event is recorded
+            # but cannot regress the current status.
+            latest = parse_timestamp(data.get('last_event_timestamp', ''))
+            # On equal timestamps prefer unsubscription; a replay cannot reactivate.
+            if latest is None or timestamp > latest or (timestamp == latest and event.status == 'UNREGISTERED'):
+                data.update(subscription_status=event.status, frequency=event.frequency,
+                            last_event_timestamp=event.timeStamp, last_event_at=now())
+            data.update(subscriber_id=subscriber, provider='applink', updated=now())
+            if row:
+                changed = session.execute(update(Record).where(
+                    Record.id == target_key, Record.payload == row.payload
+                ).values(payload=json.dumps(data)))
+                if changed.rowcount != 1:
+                    session.rollback()
+                    continue
+            else:
+                session.add(Record(id=key, owner=OWNER, kind=KIND, payload=json.dumps(data)))
+            try:
+                session.commit()
+                return
+            except IntegrityError:
+                session.rollback()
+    raise HTTPException(503, 'Subscription state is busy. Retry this notification.')
 
 
 def install_subscription_webhook(app, engine, Record):
     @app.post('/api/v1/applink/webhooks/subscription')
-    async def subscription_webhook(request: Request, background: BackgroundTasks):
+    async def subscription_webhook(request: Request):
         try:
             raw = await request.json()
         except Exception:
@@ -153,7 +176,8 @@ def install_subscription_webhook(app, engine, Record):
         timestamp = parse_timestamp(event.timeStamp)
         if timestamp is None or not authorized(event, request):
             return ack()
-        # Acknowledge first, persist out of band. The raw body (which includes
-        # the password) is never logged or stored.
-        background.add_task(apply_event, engine, Record, event, timestamp)
+        # Persist before acknowledging a valid event; never silently lose it on
+        # restart. The raw body (including password) is never stored or logged.
+        from starlette.concurrency import run_in_threadpool
+        await run_in_threadpool(apply_event, engine, Record, event, timestamp)
         return ack()

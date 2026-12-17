@@ -156,6 +156,9 @@ test('applying estimates preserves manual values, records metadata, resets appro
     if (url.endsWith('/complete-looks')) return json([]);
     if (url.endsWith('/color/profile')) return json(null);
     if (url.endsWith('/phone-verification/status')) return json({ configured: false, verified: false });
+    if (url.endsWith('/applink/subscription/preferences')) return json({preferences: {
+      fashion_notifications: false, tailoring_updates: false, consent: false, frequency: 'monthly',
+    }, operator_status: null});
     if (url.endsWith('/designs') || url.endsWith('/feedback') || url.endsWith('/notifications')) return json([]);
     return json([]);
   });

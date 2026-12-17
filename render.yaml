@@ -1,7 +1,7 @@
 databases:
   - name: silaiid-db
     region: singapore
-    plan: free
+    plan: basic-256mb
     databaseName: silaiid
     user: silaiid
 
@@ -10,7 +10,14 @@ services:
     name: silaiid-api
     region: singapore
     runtime: docker
-    plan: free
+    # Proposed paid plan/disk for review only; do not apply before approval.
+    plan: starter
+    autoDeployTrigger: "off"
+    numInstances: 1
+    disk:
+      name: silaiid-uploads
+      mountPath: /var/data
+      sizeGB: 1
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
@@ -20,7 +27,7 @@ services:
           name: silaiid-db
           property: connectionString
       - key: UPLOAD_DIR
-        value: /tmp/uploads
+        value: /var/data/uploads
       - key: VISION_PROVIDER
         value: manual
       - key: TRYON_RESEARCH_ENABLED
@@ -35,7 +42,11 @@ services:
       # register https://<service>.onrender.com/api/v1/applink/webhooks/subscription.
       # APPLINK_TRUSTED_PROXY_HOPS=1 makes its source-IP check use Render's hop.
       - key: APPLINK_SMS_ENABLED
+        value: "true"
+      - key: APPLINK_INBOUND_ENABLED
         value: "false"
+      - key: APPLINK_INBOUND_KEYWORD
+        value: ""
       - key: APPLINK_APP_ID
         sync: false
       - key: APPLINK_PASSWORD
@@ -47,7 +58,7 @@ services:
       - key: APPLINK_BASE_URL
         value: "https://api.applink.com.bd"
       - key: APPLINK_SUBSCRIPTION_NOTIFY_ENABLED
-        value: "false"
+        value: "true"
       - key: APPLINK_TRUSTED_PROXY_HOPS
         value: "1"
       # Optional channels; all off until AppLink provisions them.
@@ -57,8 +68,12 @@ services:
         value: "false"
       - key: APPLINK_CAAS_ENABLED
         value: "false"
+      - key: APPLINK_CAAS_BRIEF_ENABLED
+        value: "false"
       - key: APPLINK_CAAS_PRICE_BDT
-        value: "5.00"
+        value: ""
+      - key: APPLINK_CAAS_INSTRUMENT
+        value: "Mobile Account"
       - key: APPLINK_CAAS_ALLOWED_PAYERS
         sync: false
       - key: APPLINK_CALLBACK_TOKEN

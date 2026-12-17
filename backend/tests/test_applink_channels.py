@@ -3,6 +3,7 @@
 Mocked AppLink HTTP only: no SMS, USSD, charging or OTP reaches a real gateway.
 """
 import json
+import secrets
 
 import httpx
 import pytest
@@ -75,8 +76,9 @@ def test_charge_notice_rejects_incorrect_amount(setup, monkeypatch, amount):
     external = pay(h, record).json()['payment']['external_id']
     headers = callbacks(monkeypatch)
     response = client.post('/api/v1/applink/caas/notify', headers=headers, json=dict(
-        externalTrxId=external, statusCode='S1000', paidAmount=amount))
+        externalTrxId=external, statusCode='S1000', paidAmount=amount, internalTrxId='INT-1'))
     assert response.status_code == 409
+    assert 'Paid amount' in response.json()['detail']
     assert client.get('/api/v1/tailoring-requests/' + record['id'], headers=h).json()['payment']['status'] == 'otp_sent'
 
 
@@ -135,6 +137,7 @@ def test_ready_reply_requires_acceptance(setup, monkeypatch):
 
 def caas(monkeypatch, debit=None, verify=None):
     monkeypatch.setenv('APPLINK_CAAS_ENABLED', 'true')
+    monkeypatch.setenv('APPLINK_CAAS_BRIEF_ENABLED', 'true')
     monkeypatch.setenv('APPLINK_CAAS_PRICE_BDT', '5.00')
     monkeypatch.setenv('APPLINK_CAAS_ALLOWED_PAYERS', PAYER)
     monkeypatch.setenv('APPLINK_APPLICATION_ID', 'APP_TEST')
@@ -168,13 +171,12 @@ def test_payment_disabled_mismatched_or_unapproved_never_charges(setup, monkeypa
     assert calls == []
 
 
-def test_payment_otp_flow_gates_sms_send(setup, monkeypatch):
+def test_optional_payment_otp_flow(setup, monkeypatch):
     h, _, _, create = setup
     record = create(request_id='pay-flow-1').json()
     codes = iter(['E1850', 'S1000'])
     calls = caas(monkeypatch, verify=lambda p: httpx.Response(200, json=dict(statusCode=next(codes))))
     sms_calls, _ = gateway(monkeypatch)
-    assert send(h, record).status_code == 402 and sms_calls == []
     started = pay(h, record).json()
     assert started['payment']['status'] == 'otp_sent' and started['payment']['amount'] == '5.00'
     debit = calls[0][1]
@@ -233,7 +235,7 @@ def ussd(monkeypatch):
 
 def dial(headers, session, message='', operation='mo-cont', phone=PHONE):
     return client.post('/api/v1/applink/ussd/receive', headers=headers, json=dict(
-        version='1.0', applicationId='APP_TEST', message=message, requestId='R-' + session + message,
+        version='1.0', applicationId='APP_TEST', message=message, requestId='R-' + secrets.token_hex(8),
         sessionId=session, ussdOperation=operation, sourceAddress='tel:' + phone, encoding='440'))
 
 
@@ -247,7 +249,7 @@ def test_ussd_menu_lets_tailor_accept_and_mark_ready(setup, monkeypatch):
     assert dial(headers, 'S1', operation='mo-init').json()['statusCode'] == 'S1000'
     assert short in sent[-1]['message'] and sent[-1]['ussdOperation'] == 'mt-cont'
     assert sent[-1]['encoding'] == '440' and sent[-1]['destinationAddress'] == 'tel:' + PHONE
-    dial(headers, 'S1', '9'); assert sent[-1]['message'].startswith('Invalid choice.')
+    dial(headers, 'S1', '7'); assert sent[-1]['message'].startswith('Invalid choice.')
     dial(headers, 'S1', '1'); assert '3 Mark ready' in sent[-1]['message']
     dial(headers, 'S1', '3'); assert 'Accept the request' in sent[-1]['message'] and sent[-1]['ussdOperation'] == 'mt-fin'
     dial(headers, 'S2', operation='mo-init'); dial(headers, 'S2', '1'); dial(headers, 'S2', '1')
@@ -257,8 +259,8 @@ def test_ussd_menu_lets_tailor_accept_and_mark_ready(setup, monkeypatch):
     saved = client.get('/api/v1/tailoring-requests/' + record['id'], headers=h).json()
     assert saved['tailor_response'] == 'accepted' and saved['responded_via'] == 'ussd'
     assert saved['fulfilment'] == 'ready' and saved['ready_via'] == 'ussd'
-    assert short not in [m['message'] for m in sent if m['sessionId'] == 'S4'] and \
-        (dial(headers, 'S4', operation='mo-init') and short not in sent[-1]['message'])
+    dial(headers, 'S4', operation='mo-init')
+    assert short in sent[-1]['message'] and '(ready)' in sent[-1]['message']
 
 
 def test_ussd_other_numbers_and_unsent_requests_see_nothing(setup, monkeypatch):

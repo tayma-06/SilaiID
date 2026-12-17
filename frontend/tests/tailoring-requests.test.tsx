@@ -82,11 +82,11 @@ test('Bangla option is disabled by default',async()=>{
  expect((screen.getByRole('option',{name:/বাংলা/}) as HTMLOptionElement).disabled).toBe(true);
 });
 
-test('mobile balance payment is required before send and the OTP is confirmed',async()=>{
+test('optional brief payment confirms OTP without blocking SMS',async()=>{
  let payment:any=null;
  const req=()=>[{id:'request-1',design_id:design.id,version:1,phone:'+8801912345678',reference:'ABC',message:'Approved summary only',status:'awaiting_approval',payment,created:new Date().toISOString()}];
  const api=vi.fn(async(path:string,method='GET',body?:any)=>{
-  if(path==='/sms/status')return {can_send:true,reason:'Configured; unverified.',caas:{enabled:true,can_charge:true,price:'5.00'}};
+  if(path==='/sms/status')return {can_send:true,reason:'Configured; unverified.',caas:{enabled:true,brief_payments_enabled:true,can_charge:true,price:'5.00'}};
   if(path==='/tailoring-requests')return req();
   if(path.endsWith('/payment')){expect(body).toEqual({phone:'+8801812345678',consent:true,amount:'5.00'});payment={status:'otp_sent',payer:body.phone,otp_attempts:0};return req()[0]}
   if(path.endsWith('/payment/verify')){expect(body.otp).toBe('123456');payment={...payment,status:'paid',code:'S1000'};return req()[0]}
@@ -96,7 +96,7 @@ test('mobile balance payment is required before send and the OTP is confirmed',a
  await screen.findByText('Approved summary only');
  fireEvent.click(screen.getByLabelText(/I approve this exact SMS/));
  const send=screen.getByRole('button',{name:'Send approved Applink SMS'}) as HTMLButtonElement;
- expect(send.disabled).toBe(true);
+ expect(send.disabled).toBe(false);
  fireEvent.change(screen.getByLabelText('Your mobile number'),{target:{value:'+8801812345678'}});
  fireEvent.click(screen.getByLabelText(/I approve a charge of BDT 5.00/));
  fireEvent.click(screen.getByRole('button',{name:'Pay BDT 5.00 from mobile balance'}));

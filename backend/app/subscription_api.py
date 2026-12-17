@@ -15,6 +15,8 @@ from pydantic import BaseModel, Field, StrictBool
 from sqlmodel import Session, select
 
 from .applink import PHONE, SubscriptionResult, get_subscription_notifier
+from .subscription_preferences import (binding_for, mirror_for, preferences_for,
+                                       install_preference_routes)
 
 lock = RLock()
 KIND = 'subscription_notification'
@@ -45,6 +47,7 @@ class SubscriptionNotify(BaseModel):
 
 
 def install_subscription_routes(app, Owner, put, engine, Record):
+    install_preference_routes(app, Owner, engine, Record)
     @app.get('/api/v1/applink/subscription/status')
     def status(owner: Owner, notifier=Depends(get_subscription_notifier)):
         return notifier.status()
@@ -60,6 +63,16 @@ def install_subscription_routes(app, Owner, put, engine, Record):
         key = hashlib.sha256((owner + '\0' + body.request_id).encode()).hexdigest()[:24]
         details = (body.phone, body.status, body.frequency)
         with lock, Session(engine) as session:
+            binding = binding_for(session, Record, owner)
+            if not binding or binding['phone'] != body.phone:
+                raise HTTPException(403, 'A verified subscriber binding is required.')
+            mirror = mirror_for(session, Record, body.phone)
+            if not mirror or mirror.get('subscription_status') != body.status or mirror.get('frequency') != body.frequency:
+                raise HTTPException(409, 'Only the operator-observed subscription state may be reported.')
+            prefs = preferences_for(session, Record, owner)
+            if body.status == 'REGISTERED' and not (prefs['consent'] and (
+                    prefs['fashion_notifications'] or prefs['tailoring_updates'])):
+                raise HTTPException(409, 'Local notification preferences have not been approved.')
             existing = session.get(Record, key)
             if existing:
                 if existing.owner != owner or existing.kind != KIND:

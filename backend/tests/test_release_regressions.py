@@ -13,6 +13,8 @@ from test_applink import client, setup
 def test_idempotency_key_cannot_cross_service_boundaries(setup, existing_kind):
     from app.applink import SubscriptionResult
     h, _, _, create = setup
+    from test_subscription import authorize_report
+    authorize_report(h)
     class Notifier:
         def status(self): return {'can_notify': True}
         def notify(self, *args): return SubscriptionResult('accepted', 'S1000')

@@ -4,6 +4,7 @@ No subscription activation, charging, SMS or live API call is performed.
 """
 import json
 import secrets
+import hashlib
 
 import httpx
 import pytest
@@ -11,7 +12,8 @@ from fastapi.testclient import TestClient
 
 from app.applink import (ApplinkSmsProvider, ApplinkSubscriptionNotifier,
                          get_subscription_notifier)
-from app.main import app
+from app.main import app, engine, Record, user
+from sqlmodel import Session
 
 PHONE = '+8801912345678'
 API = '/api/v1/applink/subscription'
@@ -58,6 +60,29 @@ def body(**changes):
     return data
 
 
+def authorize_report(auth, status='REGISTERED', frequency='monthly'):
+    """Trusted binding and authenticated mirror fixture; never a public API shortcut."""
+    from app.subscription_preferences import preference_key
+    owner = user(auth['Authorization'])
+    mirror_key = hashlib.sha256(('system:applink\0tel:' + PHONE.removeprefix('+')).encode()).hexdigest()[:24]
+    with Session(engine) as session:
+        for key, kind, actor, data in [
+            (hashlib.sha256(('binding-test' + owner).encode()).hexdigest(), 'subscription_binding', owner,
+             dict(phone=PHONE, evidence='fixture-verification', verified_at='2026-12-13')),
+            (preference_key(owner), 'subscription_preferences', owner,
+             dict(fashion_notifications=True, tailoring_updates=False, consent=True, frequency=frequency)),
+            (mirror_key, 'subscription_status', 'system:applink',
+             dict(subscription_status=status, frequency=frequency, events=[])),
+        ]:
+            row = session.get(Record, key)
+            if row:
+                row.payload = json.dumps(data)
+            else:
+                row = Record(id=key, owner=actor, kind=kind, payload=json.dumps(data))
+            session.add(row)
+        session.commit()
+
+
 def test_status_is_safe_and_disabled_by_default(auth):
     status = client.get(API + '/status', headers=auth).json()
     assert status['provider'] == 'applink'
@@ -88,6 +113,7 @@ def test_disabled_notifications_do_not_call_provider(auth, monkeypatch):
 
 def test_outbound_payload_accepted_and_idempotent(auth, monkeypatch):
     calls = notifier(monkeypatch)
+    authorize_report(auth)
     data = body()
     response = client.post(API + '/notify', headers=auth, json=data)
     assert response.status_code == 200
@@ -120,6 +146,7 @@ def test_status_reports_configuration_without_secrets(auth, monkeypatch):
 
 @pytest.mark.parametrize('failure,expected', [('rejected', 'rejected'), ('non-json', 'unknown'), ('timeout', 'unknown')])
 def test_failures_are_recorded_without_retry(auth, monkeypatch, failure, expected):
+    authorize_report(auth, 'UNREGISTERED', 'weekly')
     def handler(request):
         if failure == 'rejected':
             return httpx.Response(200, json=dict(statusCode='E1313', statusDetail='secret echoed'))

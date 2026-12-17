@@ -14,13 +14,13 @@ import {
 import TailoringRequests, {
   PhoneVerification,
 } from "./components/TailoringRequests";
+import SubscriptionPreferences from "./components/SubscriptionPreferences";
 import BeautyStudio from "./components/BeautyStudio";
 import PersonalColorStudio from "./components/PersonalColorStudio";
 import VirtualTryOn from "./components/VirtualTryOn";
 import CompleteMyLook, { LookHandoff } from "./components/CompleteMyLook";
 import AvatarStudio from "./components/AvatarStudio";
-import PhotoMeasurements from "./components/PhotoMeasurements";
-import { mergeReading } from "./lib/photoMeasurements";
+import PhotoMeasurementEstimates from "./components/PhotoMeasurementEstimates";
 import Mascot from "./components/Mascots";
 import PhotoMeasurements from "./components/PhotoMeasurements";
 import { editValue, mergeReading, type Mode, type Reading, type Unit } from "./lib/photoMeasurements";
@@ -1595,6 +1595,7 @@ export default function App() {
           {view === "profile" && (
             <>
               <PhoneVerification token={token} api={api} />
+              <SubscriptionPreferences token={token} api={api} />
               <div className="page-heading">
                 <div>
                   <div className="eyebrow">THE FOUNDATION OF A BETTER FIT</div>
@@ -1663,7 +1664,7 @@ export default function App() {
                     </label>
                   </div>
                   <MeasurementGuide />
-                  <PhotoMeasurements
+                  <PhotoMeasurementEstimates
                     mode="body"
                     onApply={(reading) =>
                       setMeasurement((current) => ({

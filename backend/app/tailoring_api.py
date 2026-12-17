@@ -103,10 +103,16 @@ class PhoneVerify(BaseModel):
 
 def apply_tailor_action(data, action, channel):
     """Shared by SMS replies and the USSD menu. Raises ValueError when not allowed."""
-    if action == 'READY':
+    if action in ('START', 'READY'):
         if data.get('tailor_response') != 'accepted':
-            raise ValueError('Accept the request before marking it ready.')
-        if not data.get('fulfilment'):
+            raise ValueError('Accept the request before updating progress.')
+        if data.get('fulfilment') == 'ready':
+            if action == 'START':
+                raise ValueError('This request is already ready.')
+            return
+        if action == 'START':
+            data.update(fulfilment='sewing', progress_at=now(), progress_via=channel)
+        else:
             data.update(fulfilment='ready', ready_at=now(), ready_via=channel)
         return
     if data.get('tailor_response'):
@@ -195,8 +201,6 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
             raise HTTPException(422, 'Approve the exact SMS recipient and preview first.')
         if not provider.can_send_to(record['phone']):
             raise HTTPException(409, 'Live SMS is disabled, unconfigured, or this recipient lacks operator approval. No SMS was sent.')
-        if get_caas_provider().status()['enabled'] and (record.get('payment') or {}).get('status') != 'paid':
-            raise HTTPException(402, 'Pay for this tailoring brief from your mobile balance before sending. No SMS was sent.')
         if not record['message'].isascii() and not unicode_enabled():
             # Checked before the claim so a disabled flag cannot strand the request as `unknown`.
             raise HTTPException(409, 'Bangla SMS is currently disabled. No SMS was sent.')
@@ -237,7 +241,9 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
             def matches(row):
                 data = json.loads(row.payload)
                 return body.requestId in (data.get('provider_message_id'), data.get('provider_request_id'))
-            matches = [r for r in all_requests(session) if matches(r)]
+            candidates = session.exec(select(Record).where(Record.kind.in_(
+                ['tailoring_request', 'tailoring_update_sms']))).all()
+            matches = [r for r in candidates if matches(r)]
             if len(matches) != 1 or json.loads(matches[0].payload)['phone'] != phone:
                 raise HTTPException(409, 'No matching SMS delivery record.')
             row = matches[0]; data = json.loads(row.payload)
@@ -249,7 +255,12 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
                 # Keep terminal results stable when a delayed ACCEPTED arrives.
                 if data['status'] not in ['delivered', 'expired', 'deleted', 'undeliverable', 'rejected']:
                     data.update(status=body.deliveryStatus.lower(), delivery_updated=now())
-                row.payload = json.dumps(data); session.add(row); session.commit()
+                changed = session.execute(update(Record).where(
+                    Record.id == row.id, Record.payload == row.payload
+                ).values(payload=json.dumps(data)))
+                session.commit()
+                if changed.rowcount != 1:
+                    raise HTTPException(409, 'Delivery state changed. Retry the same callback.')
         return dict(statusCode='S1000', statusDetail='Success.')
 
     @app.post('/api/v1/applink/sms/receive')
@@ -266,9 +277,9 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
         if keyword and text.startswith(keyword + ' '):
             text = text[len(keyword):].strip()
         # A provisioned route may strip the keyword before forwarding.
-        match = re.fullmatch(r'(ACCEPT|DECLINE|READY)\s+([A-F0-9]{24})', text)
+        match = re.fullmatch(r'(ACCEPT|DECLINE|START|READY)\s+([A-F0-9]{24})', text)
         if not phone or not match:
-            raise HTTPException(422, 'Expected ACCEPT, DECLINE or READY followed by the request reference.')
+            raise HTTPException(422, 'Expected ACCEPT, DECLINE, START or READY followed by the request reference.')
         with lock, Session(engine) as session:
             row = session.get(Record, match[2].lower())
             if not row or row.kind != 'tailoring_request':
@@ -276,15 +287,27 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
             data = json.loads(row.payload)
             if data['phone'] != phone or not data.get('provider_message_id'):
                 raise HTTPException(403, 'Sender does not match the SMS recipient.')
-            if body.requestId in (data.get('inbound_request_id'), data.get('ready_request_id')):
+            events = data.setdefault('inbound_events', {})
+            intent = match[1]
+            if body.requestId in events and events[body.requestId] != intent:
+                raise HTTPException(409, 'Inbound request ID was reused with different content.')
+            if body.requestId in events or body.requestId in (data.get('inbound_request_id'), data.get('ready_request_id')):
                 return dict(statusCode='S1000', statusDetail='Success.')
+            if len(events) >= 50:
+                raise HTTPException(409, 'Inbound event limit reached.')
             # Store normalized intent, not arbitrary inbound message content.
             try:
                 apply_tailor_action(data, match[1], 'sms')
             except ValueError as error:
                 raise HTTPException(409, str(error))
             data['ready_request_id' if match[1] == 'READY' else 'inbound_request_id'] = body.requestId
-            row.payload = json.dumps(data); session.add(row); session.commit()
+            events[body.requestId] = intent
+            changed = session.execute(update(Record).where(
+                Record.id == row.id, Record.payload == row.payload
+            ).values(payload=json.dumps(data)))
+            session.commit()
+            if changed.rowcount != 1:
+                raise HTTPException(409, 'Order changed. Retry the same callback.')
         return dict(statusCode='S1000', statusDetail='Success.')
 
     @app.get('/api/v1/phone-verification/status')

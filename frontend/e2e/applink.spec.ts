@@ -1,0 +1,36 @@
+import {expect, test} from '@playwright/test';
+
+test('notification preferences persist without activating any telecom service', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button', {name: 'Sign in', exact: true}).click();
+  const auth = page.getByRole('dialog', {name: 'Make this studio yours.'});
+  await auth.getByLabel('Your name').fill('Preference Tester');
+  await auth.getByLabel('Email', {exact: true}).fill(`preferences-${Date.now()}@example.test`);
+  await auth.getByLabel('Password', {exact: true}).fill('Local-test-only-2026!');
+  await auth.getByRole('button', {name: 'Create my workspace'}).click();
+  await expect(auth).toHaveCount(0);
+  await page.getByRole('button', {name: 'My SilaiID', exact: true}).click();
+  const preferences = page.getByRole('region', {name: 'Notification preferences'});
+  await expect(preferences.getByText('Operator subscription: Not verified')).toBeVisible();
+  await preferences.getByLabel('Fashion notifications', {exact: true}).check();
+  const save = preferences.getByRole('button', {name: 'Save notification preferences'});
+  await expect(save).toBeDisabled();
+  await preferences.getByLabel('I consent to these notification preferences.').check();
+  await save.click();
+  await expect(preferences.getByRole('status')).toHaveText('Preferences saved. No subscription was activated.');
+  await page.reload();
+  await expect(preferences.getByLabel('Fashion notifications', {exact: true})).toBeChecked();
+  await preferences.getByLabel('Fashion notifications', {exact: true}).uncheck();
+  await save.click();
+  await expect(preferences.getByRole('status')).toHaveText('Preferences saved. No subscription was activated.');
+  const token = await page.evaluate(() => sessionStorage.getItem('silai-token'));
+  const headers = {Authorization: `Bearer ${token}`};
+  const status = await (await page.request.get('/api/v1/sms/status', {headers})).json();
+  expect(status.can_send).toBe(false);
+  expect(status.ussd_enabled).toBe(false);
+  expect(status.caas.can_charge).toBe(false);
+  expect(status.caas.premium_ai_available).toBe(false);
+  const subscription = await (await page.request.get('/api/v1/applink/subscription/status', {headers})).json();
+  expect(subscription.can_notify).toBe(false);
+  expect(subscription.activates_subscription).toBe(false);
+});

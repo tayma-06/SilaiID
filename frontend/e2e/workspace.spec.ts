@@ -51,7 +51,7 @@ test('a signed-in design draft survives navigation and a browser reload', async 
   await expect(page.getByLabel('Design name')).toHaveValue('Reload Persistence');
 
   await page.reload();
-  await expect(page.getByText('Design studio', { exact: true })).toBeVisible();
+  await expect(page.locator('.breadcrumb b')).toHaveText('Design Studio');
   await expect(page.getByLabel('Design name')).toHaveValue('Reload Persistence');
   await expect(page.getByLabel('Fabric preference')).toHaveValue('Cotton');
   await expect(page.getByRole('img', { name: '#40584d A-line Kameez with Square neckline' })).toBeVisible();
@@ -67,7 +67,7 @@ test('mobile navigation opens, closes and navigates without horizontal overflow'
   await expect(page.getByRole('button', { name: 'Design Studio', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Design Studio', exact: true }).click();
-  await expect(page.getByText('Design studio', { exact: true })).toBeVisible();
+  await expect(page.locator('.breadcrumb b')).toHaveText('Design Studio');
   await expect(close).toHaveCount(0);
   await expect(page.locator('.sidebar.show')).toHaveCount(0);
 

@@ -5,6 +5,7 @@ signature/authorization, schema handling and the local subscription mirror.
 """
 import json
 import secrets
+import hashlib
 
 import pytest
 from fastapi.testclient import TestClient
@@ -57,7 +58,7 @@ def test_valid_notification_acks_and_mirrors_state(setup):
     rows = mirror()
     assert len(rows) == 1
     row = rows[0]
-    assert row['subscriber_id'] == SUBSCRIBER
+    assert row['subscriber_id'] == SUBSCRIBER.replace('tel:+', 'tel:')
     assert row['subscription_status'] == 'REGISTERED'
     assert row['frequency'] == 'monthly'
     assert row['last_event_timestamp'] == '20260101120000'
@@ -72,10 +73,30 @@ def test_duplicate_notification_is_idempotent(setup):
     assert len(rows) == 1 and len(rows[0]['events']) == 1
 
 
+def test_normalized_subscriber_and_equal_timestamp_cannot_reactivate(setup):
+    client.post(URL, json=payload(status='UNREGISTERED'))
+    client.post(URL, json=payload(subscriberId=SUBSCRIBER.replace('tel:+', 'tel:')))
+    assert len(mirror()) == 1
+    assert mirror()[0]['subscription_status'] == 'UNREGISTERED'
+
+
+def test_existing_legacy_phone_key_is_preserved_and_cannot_regress(setup):
+    key = hashlib.sha256(('system:applink\0' + SUBSCRIBER).encode()).hexdigest()[:24]
+    with Session(engine) as session:
+        session.add(Record(id=key, owner='system:applink', kind='subscription_status', payload=json.dumps(dict(
+            subscriber_id=SUBSCRIBER, subscription_status='UNREGISTERED', frequency='monthly',
+            last_event_timestamp='20261212120000', events=[]))))
+        session.commit()
+    client.post(URL, json=payload(subscriberId=SUBSCRIBER.replace('tel:+', 'tel:')))
+    assert len(mirror()) == 1 and mirror()[0]['subscription_status'] == 'UNREGISTERED'
+    with Session(engine) as session:
+        assert session.get(Record, key) is not None
+
+
 def test_same_timestamp_frequency_change_is_processed(setup):
     client.post(URL, json=payload())
     client.post(URL, json=payload(frequency='weekly'))
-    assert mirror()[0]['frequency'] == 'weekly'
+    assert mirror()[0]['frequency'] == 'monthly'  # equal timestamps cannot reorder current state
     assert len(mirror()[0]['events']) == 2
 
 
