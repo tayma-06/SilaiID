@@ -44,9 +44,9 @@ services:
       - key: APPLINK_SMS_ENABLED
         value: "true"
       - key: APPLINK_INBOUND_ENABLED
-        value: "false"
+        value: "true"
       - key: APPLINK_INBOUND_KEYWORD
-        value: ""
+        value: "silaiid"
       - key: APPLINK_APP_ID
         sync: false
       - key: APPLINK_PASSWORD
@@ -54,7 +54,7 @@ services:
       - key: APPLINK_ALLOWED_RECIPIENTS
         sync: false
       - key: APPLINK_SENDER_ADDRESS
-        sync: false
+        value: "SILAID"
       - key: APPLINK_BASE_URL
         value: "https://api.applink.com.bd"
       - key: APPLINK_SUBSCRIPTION_NOTIFY_ENABLED
