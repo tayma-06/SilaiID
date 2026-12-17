@@ -1,0 +1,98 @@
+/* Photo measurement workspace */
+.photo-fit { max-width: 1130px; margin: 0 auto }
+.photo-fit button svg, .fit-note svg { flex: none }
+.fit-top, .fit-instruction > div:first-child, .fit-links, .fit-height {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.fit-top { margin-bottom: 18px }
+.fit-stage { font-size: 12px; letter-spacing: 1px; font-weight: 700; white-space: pre }
+.fit-tag { background: var(--sun); font-size: 13px; border-radius: 9px; padding: 6px 12px; font-weight: 700 }
+.fit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr); gap: clamp(15px, 2vw, 28px); align-items: start }
+.photo-fit .panel { padding: clamp(18px, 2vw, 30px); margin: 0; min-width: 0 }
+.photo-fit h2 { font: 400 clamp(27px, 2.4vw, 36px)/1.1 var(--display); margin-bottom: 18px; letter-spacing: -.025em }
+.photo-fit h3 { font-size: 15px; margin: 12px 0 4px }
+.photo-fit p { font-size: 14px; margin: 0 0 12px; line-height: 1.55 }
+.photo-fit .page-heading p { margin: 10px 0 0; font-size: 15px }
+.photo-fit small { display: block; font-size: 12px; color: var(--muted) }
+.photo-fit .text-button { font-size: 13px; min-height: 34px }
+.photo-fit label { font-size: 13px; margin: 0; color: var(--ink) }
+.photo-fit input[type=number] { font-size: 16px }
+.fit-mode { display: flex; align-items: flex-start; justify-content: flex-start; width: 100%; padding: 16px; border: 1px solid var(--line); border-radius: 16px; gap: 13px; margin: 12px 0; text-align: left }
+.fit-mode:hover, .fit-rows button:hover { background: var(--paper) }
+.fit-mode[aria-pressed=true] { background: color-mix(in oklch,var(--sky) 24%,var(--card)); border-color: var(--ink); box-shadow: 0 2px var(--ink) }
+.fit-mode > svg:first-child { width: 23px; height: 23px; transform: rotate(-10deg) }
+.fit-mode > svg:last-child { margin: 3px 0 0 auto }
+.fit-mode b { font-size: 14px; display: block }
+.fit-mode small { margin-top: 3px; font-weight: 400 }
+.fit-height { margin: 20px 0; align-items: flex-end; flex-wrap: nowrap }
+.fit-height label { flex: 1; min-width: 0 }
+.fit-switch { padding: 4px; border-radius: 99px; background: var(--paper); border: 1px solid var(--line); display: inline-flex; gap: 3px; align-items: center }
+.fit-switch button { padding: 8px 15px; min-height: 34px; font-weight: 600; font-size: 13px; border-radius: 99px }
+.fit-switch button[aria-pressed=true] { background: var(--ink); color: var(--card) }
+.photo-fit .fit-note { display: flex; gap: 12px; font-size: 13px; margin-top: 16px }
+.fit-note svg { margin-top: 2px }
+.fit-note:last-child { margin-bottom: 0 }
+.fit-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px }
+.fit-slot { display: flex; flex-direction: column; align-items: stretch; min-width: 0 }
+.fit-slot p { font-size: 13px; flex: 1 }
+.fit-sample { background: #f0eae0; border-radius: 16px; overflow: hidden; position: relative; height: clamp(220px, 29vh, 325px) }
+.fit-sample img { width: 100%; height: 100%; object-fit: contain; display: block }
+.fit-sample span, .fit-sample button { display: inline-flex; position: absolute; align-items: center; top: 9px; font-weight: 700; border-radius: 99px }
+.fit-sample span { left: 9px; padding: 4px 9px; gap: 3px; background: var(--sun); font-size: 10px }
+.fit-slot:nth-child(2) .fit-sample span { background: var(--lime) }
+.fit-sample button { right: 9px; width: 32px; height: 32px; background: var(--card) }
+.fit-links { margin-top: 12px }
+.fit-links > .secondary { flex: 1 }
+.fit-files > p { font-size: 13px; margin-bottom: 7px }
+.fit-files .full { margin-top: 14px }
+.fit-mark, .fit-review { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) }
+.fit-canvas { overflow: hidden; border: 1px solid var(--line); background: color-mix(in oklch, var(--lavender) 21%, var(--card)); border-radius: 23px; padding: 14px; display: grid; justify-items: center; gap: 12px }
+.fit-image { height: clamp(350px, 51dvh, 620px); width: 100% }
+.fit-instruction { background: var(--card); border-radius: 14px; width: 100%; padding: 10px 16px }
+.fit-instruction strong { font-size: 14px }
+.fit-instruction p { font-size: 13px; margin-bottom: 5px }
+.fit-rows { display: grid; gap: 6px; margin: 13px 0 }
+.fit-rows button { font-size: 14px; min-height: 45px; padding: 9px 14px; justify-content: space-between; border-radius: 12px; border: 1px solid var(--line); text-align: left }
+.fit-rows button b { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums }
+.fit-rows button[aria-pressed=true] { background: var(--sun); border-color: var(--ink) }
+.photo-fit [role=status], .photo-fit [role=alert] { font-size: 13px; color: var(--accent-strong); margin-top: 10px; overflow-wrap: anywhere }
+.fit-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; margin-top: 22px }
+.fit-numbers > div { min-width: 0 }
+.fit-numbers small { margin-top: 4px }
+.fit-share { background: color-mix(in oklch,var(--lime) 24%,var(--card)) }
+.fit-share small { margin-top: 14px }
+.fit-summary { font-size: 14px; margin: 16px 0 22px; border: 1px solid var(--line); padding: 14px; border-radius: 16px; background: var(--paper) }
+.fit-summary .measure-summary { margin: 10px 0 }
+.fit-summary small, .measure-summary small { font-size: 11px; text-transform: none }
+.editor.panel > .text-button:first-child { margin-bottom: 12px }
+@media (max-width: 1110px) {
+  .fit-grid { gap: 15px }
+  .fit-slot button.secondary { padding: 10px; font-size: 12px }
+  .fit-slots { gap: 9px }
+}
+@media (max-width: 750px) {
+  .fit-grid { grid-template-columns: minmax(0, 1fr) }
+  .photo-fit .page-heading { gap: 10px; margin-bottom: 16px }
+  .fit-top { margin-bottom: 10px }
+  .fit-mode { padding: 12px; gap: 9px }
+  .fit-sample { height: clamp(155px, 53vw, 240px) }
+  .fit-sample span { font-size: 9px; top: auto; bottom: 5px; left: 5px; padding: 3px 6px }
+  .fit-slot p { font-size: 12px }
+  .fit-slot button.secondary { gap: 5px; padding-inline: 6px }
+  .fit-links { gap: 7px }
+  .fit-links .secondary { padding: 10px }
+  .fit-canvas { gap: 7px; padding: 9px 10px; border-radius: 18px }
+  .fit-image { height: clamp(275px, 41dvh, 480px) }
+  .fit-instruction { padding: 6px 10px }
+  .fit-instruction strong { font-size: 12px }
+  .fit-instruction p { font-size: 12px }
+  .photo-fit .fit-measures { display: contents }
+  .fit-measures h2, .fit-measures h2 + p:not([role]) { display: none }
+  .fit-rows { order: -1; display: flex; overflow-x: auto; gap: 6px; margin: 0; padding: 2px; scroll-snap-type: x proximity }
+  .fit-rows button { flex: none; flex-direction: column; align-items: flex-start; padding: 7px 12px; gap: 0; scroll-snap-align: start; font-size: 12px }
+  .fit-rows button b { font-size: 12px }
+  .fit-mark { gap: 8px }
+  .fit-mark .full, .fit-mark p[role=status] { margin-top: 2px }
+  .fit-numbers { gap: 14px 9px }
+  .photo-fit .fit-numbers label { font-size: 12px }
+}

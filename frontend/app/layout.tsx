@@ -2,6 +2,7 @@ import './globals.css';
 import './atelier.css';
 import './workspace.css';
 import './playful.css';
+import './measurements.css';
 export const metadata = {
   title: 'silaiD — Your playful fitting studio',
   description: 'Design garments, build a stylized 3D avatar, compare colors and prepare a clear tailoring brief.',

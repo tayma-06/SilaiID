@@ -29,6 +29,9 @@ function context(){
  return Object.assign(calls,{globalAlpha:1,fillStyle:'',filter:''});
 }
 
+// Only the 2D overload is used here, including when Three.js adds WebGPU types.
+const canvas2D: {getContext(type: '2d'): CanvasRenderingContext2D | null} = HTMLCanvasElement.prototype;
+
 const originalCreate=URL.createObjectURL;
 const originalRevoke=URL.revokeObjectURL;
 afterEach(()=>{
@@ -51,7 +54,7 @@ test('makeup renderer paints only with sufficient landmarks and an enabled effec
 
 test('beauty studio uploads a selfie, detects landmarks, toggles before/after and saves a private look',async()=>{
  const ctx=context();
- vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockImplementation((()=>ctx) as unknown as HTMLCanvasElement['getContext']);
+ vi.spyOn(canvas2D,'getContext').mockImplementation(()=>ctx as unknown as CanvasRenderingContext2D);
  vi.spyOn(HTMLCanvasElement.prototype,'toDataURL').mockReturnValue('data:image/png;base64,YWJj');
  URL.createObjectURL=vi.fn(()=>'blob:beauty') as any;
  URL.revokeObjectURL=vi.fn() as any;
@@ -92,7 +95,7 @@ test('beauty studio uploads a selfie, detects landmarks, toggles before/after an
 });
 
 test('beauty studio explains when no face is found and offers retry',async()=>{
- vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockImplementation((()=>context()) as unknown as HTMLCanvasElement['getContext']);
+ vi.spyOn(canvas2D,'getContext').mockImplementation(()=>context() as unknown as CanvasRenderingContext2D);
  vi.mocked(detectFace).mockResolvedValueOnce([]);
  URL.createObjectURL=vi.fn(()=>'blob:beauty') as any;
  vi.stubGlobal('Image',class{onload:any;onerror:any;naturalWidth=600;naturalHeight=800;set src(_value:string){setTimeout(()=>this.onload?.(),0)}});

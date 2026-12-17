@@ -22,7 +22,10 @@ import AvatarStudio from "./components/AvatarStudio";
 import PhotoMeasurements from "./components/PhotoMeasurements";
 import { mergeReading } from "./lib/photoMeasurements";
 import Mascot from "./components/Mascots";
+import PhotoMeasurements from "./components/PhotoMeasurements";
+import { editValue, mergeReading, type Mode, type Reading, type Unit } from "./lib/photoMeasurements";
 import {
+  Camera,
   ArrowUpRight,
   ArrowRight,
   Plus,
@@ -70,6 +73,18 @@ function designFingerprint(d: Item) {
     Object.fromEntries(Object.keys(blank).map((k) => [k, d[k] ?? blank[k]])),
   );
 }
+const emptyProfile: Item = {
+  name: "My SilaiID",
+  unit: "cm",
+  fit: "Comfortable",
+  bust: "",
+  waist: "",
+  hip: "",
+  shoulder: "",
+  sleeve: "",
+  length: "",
+  approved: false,
+};
 const measures = ["bust", "waist", "hip", "shoulder", "sleeve", "length"];
 const palettes = [
   "#d9533f",
@@ -178,6 +193,26 @@ function Garment({
   );
 }
 
+function GarmentDimensions({ design }: { design: Item }) {
+  const dimensions = design.finished_dimensions;
+  const included = measures.filter((k) => dimensions?.[k] != null);
+  if (!included.length) return null;
+  return (
+    <div className="fit-summary">
+      <strong>Finished garment · cm</strong>
+      <div className="measure-summary">
+        {included.map((key) => (
+          <span key={key}>
+            {key}<b>{dimensions[key]}</b>
+            {dimensions.photo_estimates?.includes(key) && <small>Photo estimate</small>}
+          </span>
+        ))}
+      </div>
+      <small>Verify these dimensions on the garment before cutting.</small>
+    </div>
+  );
+}
+
 export default function App() {
   const [lookHandoff, setLookHandoff] = useState<LookHandoff | undefined>(),
     [beautySource, setBeautySource] = useState<string | undefined>(),
@@ -205,18 +240,9 @@ export default function App() {
     [preview, setPreview] = useState(""),
     [profileId, setProfileId] = useState(""),
     [filter, setFilter] = useState("All designs");
-  const [measurement, setMeasurement] = useState<Item>({
-    name: "My SilaiID",
-    unit: "cm",
-    fit: "Comfortable",
-    bust: "",
-    waist: "",
-    hip: "",
-    shoulder: "",
-    sleeve: "",
-    length: "",
-    approved: false,
-  });
+  const [measurement, setMeasurement] = useState<Item>(emptyProfile);
+  const [measureMode, setMeasureMode] = useState<Mode>("body");
+  const [measureOrigin, setMeasureOrigin] = useState("home");
   const [phone, setPhone] = useState(""),
     [consent, setConsent] = useState(false),
     [fit, setFit] = useState("Just right"),
@@ -382,9 +408,36 @@ export default function App() {
       setBusy(false);
     }
   }
+  function applyMeasurements(mode: Mode, reading: Reading, unit: Unit) {
+    const body = mode === "body";
+    const previous = body ? measurement : design.finished_dimensions || {};
+    const replacing = Object.keys(reading.values).filter(
+      (key) => previous[key] !== "" && previous[key] != null,
+    );
+    if (replacing.length && !window.confirm(
+      "Replace these values in the current draft? " + replacing.join(", "),
+    )) return;
+    if (body) {
+      const current = changeMeasurementUnit(measurement, unit);
+      setMeasurement({ ...mergeReading(current, reading, unit), approved: false });
+      nav("profile");
+      tell("Review the measurements and fill any gaps before saving your SilaiID.");
+    } else {
+      setDesign({ ...design, finished_dimensions: mergeReading(previous, reading, "cm") });
+      setStep(1);
+      nav("studio");
+      tell("Finished dimensions added in centimeters. Check them before saving the draft.");
+    }
+  }
   function nav(v: string) {
-    setView(v);
     setMobile(false);
+    if (v === "measure" || v === "copy-garment") {
+      if (view === "measure") return;
+      setMeasureOrigin(view);
+      setMeasureMode(v === "copy-garment" ? "garment" : "body");
+      v = "measure";
+    }
+    setView(v);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function create() {
@@ -463,6 +516,7 @@ export default function App() {
     ready = designs.filter((d) => d.versions?.length).length;
   const navs = [
     ["home", "My workspace", LayoutGrid],
+    ["measure", "Photo measurements", Camera],
     ["studio", "Design Studio", Scissors],
     ["avatar", "3D Fitting Room", Box],
     ["beauty", "Beauty Studio", Sparkles],
@@ -540,6 +594,8 @@ export default function App() {
                   setName("");
                   setDesigns([]);
                   setProfiles([]);
+                  setMeasurement(emptyProfile);
+                  setProfileId("");
                   setFeedback([]);
                   setNotifications([]);
                   setLookHandoff(undefined);
@@ -573,25 +629,7 @@ export default function App() {
           <span className="breadcrumb">
             Your atelier <span>/</span>{" "}
             <b>
-              {view === "home"
-                ? "My workspace"
-                : view === "studio"
-                  ? "Design studio"
-                  : view === "avatar"
-                    ? "3D Fitting Room"
-                    : view === "beauty"
-                      ? "Beauty Studio"
-                      : view === "color"
-                        ? "Personal Color"
-                        : view === "look"
-                          ? "Complete My Look"
-                          : view === "tryon"
-                            ? "Photo Try-On"
-                            : view === "profile"
-                              ? "My SilaiID"
-                              : view === "history"
-                                ? "Fit history"
-                                : "My designs"}
+              {navs.find(([id]) => id === view)?.[1]}
             </b>
           </span>
           <div className="header-right">
@@ -605,6 +643,10 @@ export default function App() {
           </div>
         </header>
         <main>
+          {view === "measure" && (
+            <PhotoMeasurements initialMode={measureMode} initialUnit={measurement.unit}
+              onApply={applyMeasurements} onExit={() => nav(measureOrigin)} />
+          )}
           {view === "home" && (
             <>
               <section className="play-hero">
@@ -614,11 +656,14 @@ export default function App() {
                     Make clothes that feel like <em>you.</em>
                   </h1>
                   <p>
-                    Sketch the idea. Try the colors. Spin your 3D avatar. Leave
-                    with a clear brief your tailor can actually use.
+                    Measure from a photo, try your design in 3D and share
+                    the details with your tailor.
                   </p>
                   <div className="hero-actions">
-                    <button className="primary" onClick={create}>
+                    <button className="primary" onClick={() => nav("measure")}>
+                      <Camera size={18} /> Measure from photo
+                    </button>
+                    <button className="secondary" onClick={create}>
                       <Plus size={18} /> Create a design
                     </button>
                     <button className="secondary" onClick={() => nav("avatar")}>
@@ -945,8 +990,11 @@ export default function App() {
                     <div className="eyebrow">THE START OF SOMETHING YOURS</div>
                     <h2>What’s inspiring you?</h2>
                     <p>
-                      Upload a garment photograph, or begin with a blank canvas.
+                      Measure a garment you’re wearing, upload inspiration, or start from scratch.
                     </p>
+                    <button className="secondary full" onClick={() => nav("copy-garment")}>
+                      <Camera size={17} /> Copy garment from photo
+                    </button>
                     <input
                       ref={input}
                       type="file"
@@ -1067,6 +1115,10 @@ export default function App() {
                     </button>
                   </section>
                   <section className="editor panel">
+                    <button className="text-button" onClick={() => nav("copy-garment")}>
+                      <Camera size={17} /> Copy garment from photo
+                    </button>
+                    <GarmentDimensions design={design} />
                     <label>
                       Design name
                       <input
@@ -1305,6 +1357,7 @@ export default function App() {
                     </div>
                     <p>{design.notes || "No additional tailoring notes."}</p>
                     <hr />
+                    <GarmentDimensions design={design} />
                     <h3>Your SilaiID</h3>
                     {profiles.length ? (
                       <>
@@ -1325,6 +1378,7 @@ export default function App() {
                               <span key={k}>
                                 {k}
                                 <b>{selectedProfile[k]} cm</b>
+                                {selectedProfile.photo_estimates?.includes(k) && <small>Photo estimate</small>}
                               </span>
                             ))}
                           </div>
@@ -1552,10 +1606,9 @@ export default function App() {
                     a much better fit.
                   </p>
                 </div>
-                <span className="pill">
-                  <Ruler size={14} />
-                  PERSONAL & PRIVATE
-                </span>
+                <button className="primary" onClick={() => nav("measure")}>
+                  <Camera size={18} /> Measure from photo
+                </button>
               </div>
               <div className="profile-grid">
                 <form
@@ -1632,6 +1685,7 @@ export default function App() {
                           {["sleeve", "length"].includes(k)
                             ? "Preferred garment dimension"
                             : "Body measurement"}
+                          {measurement.photo_estimates?.includes(k) && " · Photo estimate"}
                         </span>
                         <div className="unit-input">
                           <input
@@ -1655,8 +1709,7 @@ export default function App() {
                             value={measurement[k]}
                             onChange={(e) =>
                               setMeasurement({
-                                ...measurement,
-                                [k]: e.target.value,
+                                ...editValue(measurement, k, e.target.value),
                                 approved: false,
                               })
                             }

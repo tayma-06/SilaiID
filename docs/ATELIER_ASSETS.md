@@ -1,10 +1,16 @@
 # silaiD workspace photography
 
-The built-in image generation tool created these four images for the frontend. All assets are served locally from [frontend/public/atelier](../frontend/public/atelier/). The two contact sheets use CSS background positions in [workspace.css](../frontend/app/workspace.css).
+The built-in image generation tool created these images for the frontend. All assets are served locally from [frontend/public/atelier](../frontend/public/atelier/). The two contact sheets use CSS background positions in [workspace.css](../frontend/app/workspace.css).
 
 The [sample face coordinates](../frontend/app/lib/samplePortrait.json) are normalized x and y pairs from the installed MediaPipe FaceLandmarker, run once on the generated portrait. They let visitors try shades without loading the model or uploading a photo. Regenerate the points when replacing or reframing the portrait. Uploaded selfies use on-device detection separately.
 
 ## Original prompts
+
+### [fit-front.webp](../frontend/public/atelier/fit-front.webp) and [fit-side.webp](../frontend/public/atelier/fit-side.webp)
+
+The built-in image generator created one pair of fully clothed views, split into separate examples for the photo measurement tool. The example height of 165 cm is illustrative.
+
+A realistic tailoring photo guide consisting of TWO photographic views side by side, perfectly centered in each half of a single landscape 1.2:1 image. Two head-to-toe FULL BODY views of the same adult Bangladeshi woman age 30, normal build, black hair neatly tied back in a low bun, barefoot, fully clothed in the same modest fitted, opaque short sleeve muted dark plum cotton t-shirt tucked into slim dark blue ankle-length jeans in both photos. No bag, no drapes, no accessories. Entire head and both feet visible with blank margin above and below. Camera level at waist height facing straight horizontally, plain well lit pale cream seamless studio background, even natural soft light and minimal shadows. Center of left half at 25 percent of image width: she faces the camera squarely, completely upright, feet hip width apart, arms relaxed and straight slightly diagonally outward with a wide clear gap between hands and hips and elbows away from waist, both arms resting away from body. Center of right half at 75 percent of image width: EXACT 90 DEGREE SIDE PROFILE, facing right, upright, straight legs feet together. On right half ONLY, she holds both arms straight out forward horizontally at shoulder level in front of her, so her chest, stomach, hips and rear outlines are fully unobstructed. Both figures at same scale. Clothing follows natural outline. Clear sharp silhouettes, natural human proportions. No text, ruler, grid lines, line between photos, accessories, shoes, poses cropped at feet, shadows on backdrop, or graphic elements.
 
 ### [hero.webp](../frontend/public/atelier/hero.webp)
 

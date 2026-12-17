@@ -36,6 +36,7 @@ python -m venv backend/.venv
 backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 cd frontend
 npm install
+npm run setup:beauty-assets
 ```
 
 If Windows cannot bootstrap pip in the virtual environment, use the host pip to target it:
@@ -43,6 +44,16 @@ If Windows cannot bootstrap pip in the virtual environment, use the host pip to 
 ```powershell
 python -m pip --python D:\GitHubProjects\SilaiID\backend\.venv\Scripts\python.exe install -r backend/requirements.txt
 ```
+
+## Measure from a photo
+
+Open **Measure from photo** on the home screen. You can try the example pair without an account. For your own measurements, enter your height in centimeters or inches and add a full-length front photo. Stand barefoot against a plain wall with the camera level at waist height. Keep your arms clear of your sides. A side photo with arms held forward lets the tool estimate bust, waist and hip circumferences.
+
+- Choose **My body & preferred lengths** for your SilaiID. Check the shoulder and sleeve guides and mark the desired hem. Drag a point or use the arrow keys to adjust it. Shift and an arrow move it ten pixels.
+- Choose **Copy a garment I’m wearing** to mark the actual seams, cuff and hem. The results go into the current design’s finished dimensions in centimeters. Check hidden folds and ease separately.
+- Review the values and fill any gaps with a tape. Copy or download the text for an online tailor. Saving a complete SilaiID and confirming a design includes the photo estimate labels in the tailoring PDF.
+
+The photos stay in the browser and are released when you clear them or leave the tool. Automatic guides use a locally served pose model and WebGL 2. Manual marking also works without the model. Each image has its own height scale. Visible lengths are projected in 2D, and circumferences use an ellipse approximation from the front and side outlines. These estimates have no validated accuracy guarantee. Verify all values with a tape before cutting fabric.
 
 ## Try the workflow
 
@@ -87,7 +98,7 @@ The Next.js app deploys to Vercel; the FastAPI backend deploys to Render as a Do
 2. **Backend (Render):** Dashboard → **New → Blueprint** → connect `tayma-06/SilaiID` → Apply. This creates the `silaiid-api` Docker service and `silaiid-db` Postgres. Wait for the health check (`/api/v1/health`) and copy the service URL, e.g. `https://silaiid-api.onrender.com`.
    - Free plan stores uploads in `/tmp/uploads`, so images reset on redeploy/restart. For durable uploads, add a Render disk at `/data/uploads` and set `UPLOAD_DIR=/data/uploads`.
    - If free Postgres is unavailable in your region, create a database on Neon/Supabase and set `DATABASE_URL` to its `postgresql://...` URL (the app rewrites it to the psycopg driver).
-3. **Frontend (Vercel):** Dashboard → **Add New → Project** → import the repo → set **Root Directory** = `frontend` → add env `API_URL=https://silaiid-api.onrender.com` → Deploy. The build runs `setup:beauty-assets` to fetch the MediaPipe model into `public/`. Vercel proxies `/api/*` through a rewrite, so no CORS setup is needed.
+3. **Frontend (Vercel):** Dashboard → **Add New → Project** → import the repo → set **Root Directory** = `frontend` → add env `API_URL=https://silaiid-api.onrender.com` → Deploy. The build runs `setup:beauty-assets` to fetch the MediaPipe models into `public/`. Vercel proxies `/api/*` through a rewrite, so no CORS setup is needed.
 
 4. **AppLink live SMS (Render):**
    - Render service → **Connect → Outbound** lists the outbound IP ranges. Add them in the AppLink developer portal under the application's **Allowed Host Address(es)**.
@@ -117,7 +128,7 @@ npm run test:real
 
 ## Deliberate limits
 
-This is a local functional MVP, not the entire long-term roadmap. Garment analysis now has a real local Qwen inference adapter, an explicitly configured remote GPU adapter, and **manual fallback**. The verified local route uses llama.cpp Vulkan with completed, SHA-256-verified GGUF model/projector files in this checkout; it does not require PyTorch. Remote images are sent only after per-image opt-in for the configured destination. See [Garment AI setup and verification](docs/GARMENT_AI.md) for actual execution evidence and limitations; API test doubles are not evidence of real inference. No model is trained or fine-tuned. SMS is explicitly **simulated**, with no Applink credentials or network calls. Preview geometry is illustrative; it does not simulate physical fit. The PDF uses ReportLab's standard Latin fonts; Bangla shaping and full Unicode output need a tested font/rendering pipeline before Bangla PDFs are supported. The profile UI does not infer measurements from photographs.
+This is a local functional MVP, not the entire long-term roadmap. Garment analysis now has a real local Qwen inference adapter, an explicitly configured remote GPU adapter, and **manual fallback**. The verified local route uses llama.cpp Vulkan with completed, SHA-256-verified GGUF model/projector files in this checkout; it does not require PyTorch. Remote images are sent only after per-image opt-in for the configured destination. See [Garment AI setup and verification](docs/GARMENT_AI.md) for actual execution evidence and limitations; API test doubles are not evidence of real inference. No model is trained or fine-tuned. SMS is explicitly **simulated**, with no Applink credentials or network calls. Preview geometry is illustrative; it does not simulate physical fit. The PDF uses ReportLab's standard Latin fonts; Bangla shaping and full Unicode output need a tested font/rendering pipeline before Bangla PDFs are supported.
 
 Production work still includes email verification/recovery, rate limits, stronger server-side sessions/cookies, account deletion and export, object-storage lifecycle management, migrations, provider integration, observability, and deployment. Do not expose this development server publicly. Google Fonts is optional; system font fallbacks work without it.
 
