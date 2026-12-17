@@ -61,15 +61,16 @@ services:
         value: "true"
       - key: APPLINK_TRUSTED_PROXY_HOPS
         value: "1"
-      # Optional channels; all off until AppLink provisions them.
+      # Optional channels enabled for limited production; credentials and
+      # provisioning values remain private/absent until supplied.
       - key: APPLINK_SMS_UNICODE
         value: "false"
       - key: APPLINK_USSD_ENABLED
-        value: "false"
+        value: "true"
       - key: APPLINK_CAAS_ENABLED
-        value: "false"
+        value: "true"
       - key: APPLINK_CAAS_BRIEF_ENABLED
-        value: "false"
+        value: "true"
       - key: APPLINK_CAAS_PRICE_BDT
         value: ""
       - key: APPLINK_CAAS_INSTRUMENT
