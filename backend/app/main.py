@@ -227,7 +227,7 @@ class FinishedDimensions(Dimensions):
 
 class Design(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    garment: Literal['Kameez', 'Kurti'] = 'Kameez'
+    garment: Literal['Kameez', 'Kurti', 'Dress', 'Top', 'Other'] = 'Kameez'
     neckline: Literal['Round', 'V-neck', 'Square', 'Boat', 'Collar'] = 'Round'
     sleeves: Literal['Full', 'Three-quarter', 'Short', 'Sleeveless'] = 'Three-quarter'
     sleeve_style: Literal['Straight', 'Bell', 'Puff', 'Gathered', 'Other', 'Unknown', 'Not visible'] = 'Unknown'

@@ -70,6 +70,16 @@ def test_output_schema_and_no_fabric_or_measurements():
     unknown={k:'unknown' for k in ['garment_category','silhouette','neckline','sleeve_length','sleeve_style','visible_pattern']}
     assert GarmentAttributes.model_validate(dict(unknown,main_colors=[],decoration=['unknown'],uncertain_fields=[]))
 
+def test_prompt_and_schema_support_multi_color_patterns():
+    multi=dict(ATTRIBUTES,visible_pattern='color_blocked',main_colors=[
+        {'name':'burgundy','hex':'#6b1f2a'},{'name':'orange','hex':'#d9792b'}])
+    parsed=GarmentAttributes.model_validate(multi)
+    assert [color.name for color in parsed.main_colors]==['burgundy','orange']
+    assert 'color_blocked' in str(GarmentAttributes.model_fields['visible_pattern'].annotation)
+    from app.vision import PROMPT
+    assert 'never collapse a second dominant color' in PROMPT
+    assert 'color_blocked' in PROMPT
+
 def test_local_missing_weights_is_honest(monkeypatch,tmp_path):
     monkeypatch.setenv('VISION_MODEL_DIR',str(tmp_path))
     assert not LocalQwenVisionProvider().status().available

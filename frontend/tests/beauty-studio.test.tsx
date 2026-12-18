@@ -25,8 +25,8 @@ function facePoints(): {x:number;y:number;z:number}[] {
 vi.mock('../app/lib/faceLandmarker',()=>({detectFace:vi.fn(async()=>facePoints()),resetFaceLandmarker:vi.fn()}));
 
 function context(){
- const calls={clearRect:vi.fn(),drawImage:vi.fn(),save:vi.fn(),restore:vi.fn(),beginPath:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),closePath:vi.fn(),fill:vi.fn(),ellipse:vi.fn()};
- return Object.assign(calls,{globalAlpha:1,fillStyle:'',filter:''});
+ const calls={clearRect:vi.fn(),drawImage:vi.fn(),save:vi.fn(),restore:vi.fn(),beginPath:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),closePath:vi.fn(),fill:vi.fn(),ellipse:vi.fn(),stroke:vi.fn(),createRadialGradient:vi.fn(()=>({addColorStop:vi.fn()}))};
+ return Object.assign(calls,{globalAlpha:1,globalCompositeOperation:'source-over',fillStyle:'',strokeStyle:'',filter:'',lineWidth:1,lineCap:'butt',lineJoin:'miter'});
 }
 
 // Only the 2D overload is used here, including when Three.js adds WebGPU types.
@@ -50,6 +50,18 @@ test('makeup renderer paints only with sufficient landmarks and an enabled effec
  expect(ctx.fill).toHaveBeenCalledTimes(filled);
  drawMakeup(ctx as unknown as CanvasRenderingContext2D,{} as CanvasImageSource,facePoints().slice(0,10),effects,400,500,true);
  expect(ctx.fill).toHaveBeenCalledTimes(filled);
+});
+
+test('eyeliner, highlighter and contour use landmark paths and blended gradients',()=>{
+ const ctx=context();
+ const effects={...DEFAULT_EFFECTS,
+  eyeliner:{enabled:true,shade:'#2e211f',intensity:0.7},
+  highlighter:{enabled:true,shade:'#f2e3cf',intensity:0.5},
+  contour:{enabled:true,shade:'#8a6b5a',intensity:0.4}};
+ drawMakeup(ctx as unknown as CanvasRenderingContext2D,{} as CanvasImageSource,facePoints(),effects,400,500,true);
+ expect(ctx.stroke).toHaveBeenCalled();
+ expect(ctx.createRadialGradient).toHaveBeenCalled();
+ expect(ctx.fill).toHaveBeenCalled();
 });
 
 test('beauty studio uploads a selfie, detects landmarks, toggles before/after and saves a private look',async()=>{

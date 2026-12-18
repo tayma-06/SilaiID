@@ -28,9 +28,13 @@ export default function Garment({ design, small = false }: Props) {
   const seam = plain ? ink : gold;
   const [edge, neck, depth] = necklines[neckline] ?? necklines.Round;
 
-  const hem = garment === 'Kurti' ? 326 : 407;
-  const width = silhouette === 'Straight' ? 68 : silhouette === 'Flared' ? 139 : 101;
-  const waist = silhouette === 'Straight' ? 120 : 132;
+  const hem = garment === 'Top' ? 292 : garment === 'Kurti' ? 326 : garment === 'Dress' ? 429 : 407;
+  const width = garment === 'Dress'
+    ? silhouette === 'Straight' ? 88 : silhouette === 'Flared' ? 158 : 122
+    : garment === 'Top'
+      ? silhouette === 'Straight' ? 60 : silhouette === 'Flared' ? 112 : 86
+      : silhouette === 'Straight' ? 68 : silhouette === 'Flared' ? 139 : 101;
+  const waist = garment === 'Dress' ? 122 : garment === 'Top' ? 108 : silhouette === 'Straight' ? 120 : 132;
   const sleeveless = sleeves === 'Sleeveless';
   const shoulder = sleeveless ? 132 : 115;
   const armhole = sleeveless ? 149 : 131;

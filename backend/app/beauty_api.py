@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 MAX_PREVIEW_BYTES = 6 * 1024 * 1024
 MAX_PIXELS = 25_000_000
-CATEGORIES = ('lipstick', 'blush', 'eyeshadow')
+CATEGORIES = ('lipstick', 'blush', 'eyeshadow', 'eyeliner', 'highlighter', 'contour')
 
 
 def now():
@@ -38,7 +38,7 @@ class MakeupEffect(BaseModel):
 class BeautyLookRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     photo_id: str = Field(min_length=1, max_length=64)
-    effects: dict[Literal['lipstick', 'blush', 'eyeshadow'], MakeupEffect]
+    effects: dict[Literal['lipstick', 'blush', 'eyeshadow', 'eyeliner', 'highlighter', 'contour'], MakeupEffect]
     landmarks: list[Landmark] = Field(min_length=1, max_length=512)
     preview_base64: str = Field(min_length=100, max_length=9_000_000)
     consent: StrictBool

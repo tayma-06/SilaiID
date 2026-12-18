@@ -258,9 +258,11 @@ footer{margin:15px 20px 25px;font-size:11px}
 .vision-results>p{font-size:13px;margin-bottom:18px}
 .vision-results .eyebrow{line-height:1.8}
 .vision-color{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.vision-color>input:not([type=color]){margin:0;width:calc(100% - 100px);min-width:0}
+.vision-color>input:not([type=color]):not([type=radio]){margin:0;width:calc(100% - 100px);min-width:0}
 .vision-color input[type=color]{width:29px;height:29px;padding:0;border:0;background:none;flex-shrink:0}
+.vision-color input[type=radio]{flex-shrink:0;margin:0}
 .vision-color button{font-size:11px}
+.vision-color-note{font-size:12px;line-height:1.7;margin:-4px 0 12px;opacity:.75}
 .vision-uncertain{background:#f5f2e9;padding:15px;border-radius:8px;margin-top:17px}
 .vision-uncertain h4{font-size:13px;margin:0 0 8px;font-weight:500}
 .vision-uncertain p{font-size:12px;line-height:1.8}

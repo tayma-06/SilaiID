@@ -16,6 +16,9 @@ function freshEffects(): Effects {
     lipstick: { ...DEFAULT_EFFECTS.lipstick },
     blush: { ...DEFAULT_EFFECTS.blush },
     eyeshadow: { ...DEFAULT_EFFECTS.eyeshadow },
+    eyeliner: { ...DEFAULT_EFFECTS.eyeliner },
+    highlighter: { ...DEFAULT_EFFECTS.highlighter },
+    contour: { ...DEFAULT_EFFECTS.contour },
   };
 }
 
@@ -241,7 +244,7 @@ export default function BeautyStudio({ api, token, palette, onAuth, onColorStudi
     : `${label} before makeup`;
 
   return <div className="beauty-view">
-    <div className="page-heading"><div><div className="eyebrow">Makeup preview</div><h1>Beauty <em>Studio</em></h1><p>Try lipstick, blush and eyeshadow. Choose a shade, then adjust its intensity.</p></div><span className="pill"><ShieldCheck size={14}/> On-device face detection</span></div>
+    <div className="page-heading"><div><div className="eyebrow">Makeup preview</div><h1>Beauty <em>Studio</em></h1><p>Try lipstick, blush, eyeshadow, eyeliner, highlighter and contour. Choose a shade, then adjust its intensity.</p></div><span className="pill"><ShieldCheck size={14}/> On-device face detection</span></div>
     <div className="beauty-grid">
       <section className="beauty-stage">
         <div className="beauty-toolbar"><span className="preview-label">{label}</span><div className="beauty-toggle" role="group" aria-label="Preview comparison"><button aria-pressed={view==='after'} onClick={()=>setView('after')}>After</button><button aria-pressed={view==='before'} onClick={()=>setView('before')}><Eye size={14}/> Before</button></div></div>

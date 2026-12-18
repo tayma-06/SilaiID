@@ -14,7 +14,7 @@ Bangladesh-first tailoring software: turn a garment inspiration into a structure
 - **Design studio** - edit neckline, sleeve, silhouette, colour and decoration with a responsive SVG preview.
 - **Tailoring workflow** - approve measurements, create immutable design versions, and download a tailor-ready PDF.
 - **AppLink** - consented SMS, inbound replies, subscription preferences and activate/cancel lifecycle actions. USSD and CaaS adapters are available behind explicit flags.
-- **Fashion studios** - personal colour, beauty, complete-my-look styling boards and an isolated research try-on experiment.
+- **Fashion studios** - personal colour, a six-layer makeup preview (lips, blush, eyeshadow, eyeliner, highlighter, contour), complete-my-look styling boards and an isolated research try-on experiment.
 
 ## Live deployment
 

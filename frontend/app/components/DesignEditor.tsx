@@ -81,7 +81,7 @@ export default function DesignEditor({ design, onChange, onReview, preview, pale
         <div className="form-pair">
           <label>Garment
             <select value={design.garment} onChange={e => change({garment: e.target.value})}>
-              <option>Kameez</option><option>Kurti</option>
+              <option>Kameez</option><option>Kurti</option><option>Dress</option><option>Top</option><option>Other</option>
             </select>
           </label>
           <label>Silhouette

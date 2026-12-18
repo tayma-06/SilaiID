@@ -510,8 +510,12 @@ export default function App() {
     const a = document.createElement("a");
     a.href = u;
     a.download = `silaiD-${active.slice(0, 8)}${version ? "-v" + version : ""}.pdf`;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
     a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 1000);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 30000);
   }
   const selectedProfile = profiles.find((p) => p.id === profileId),
     ready = designs.filter((d) => d.versions?.length).length;
@@ -1132,7 +1136,7 @@ export default function App() {
                     </label>
                     <div className="form-pair">
                       {[
-                        ["garment", "Garment", ["Kameez", "Kurti"]],
+                        ["garment", "Garment", ["Kameez", "Kurti", "Dress", "Top", "Other"]],
                         [
                           "silhouette",
                           "Silhouette",

@@ -39,6 +39,9 @@ def effects():
         'lipstick': {'enabled': True, 'shade': '#9b4943', 'intensity': 0.7},
         'blush': {'enabled': True, 'shade': '#cfaaa1', 'intensity': 0.4},
         'eyeshadow': {'enabled': False, 'shade': '#8d9fb7', 'intensity': 0.3},
+        'eyeliner': {'enabled': False, 'shade': '#2e211f', 'intensity': 0.6},
+        'highlighter': {'enabled': False, 'shade': '#f2e3cf', 'intensity': 0.35},
+        'contour': {'enabled': False, 'shade': '#8a6b5a', 'intensity': 0.3},
     }
 
 
@@ -58,6 +61,7 @@ def look_body(photo_id, **overrides):
 def test_photo_upload_requires_auth_and_valid_image():
     assert client.get('/api/v1/beauty/photos').status_code == 401
     owner = account()
+    assert 'contour' in client.get('/api/v1/beauty/status', headers=owner).json()['effects']
     invalid = client.post('/api/v1/beauty/photos', files={'file': ('bad.txt', b'not an image', 'text/plain')}, headers=owner)
     assert invalid.status_code == 422
     record = upload(owner)

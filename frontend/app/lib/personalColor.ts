@@ -144,6 +144,9 @@ const KEYWORDS: Record<Category, string[]> = {
   lipstick: ['red', 'coral', 'pink', 'rose', 'berry', 'raspberry', 'brick', 'tomato', 'fuchsia', 'magenta', 'mauve'],
   blush: ['pink', 'rose', 'peach', 'coral', 'apricot', 'mauve', 'warm'],
   eyeshadow: ['blue', 'green', 'teal', 'aqua', 'sage', 'olive', 'plum', 'violet', 'taupe', 'grey', 'brown', 'khaki', 'moss', 'navy', 'charcoal', 'espresso', 'chocolate'],
+  eyeliner: ['brown', 'espresso', 'charcoal', 'plum', 'olive', 'navy', 'black', 'chocolate'],
+  highlighter: ['champagne', 'pearl', 'gold', 'rose', 'bronze', 'cream', 'ivory'],
+  contour: ['taupe', 'brown', 'bronze', 'cocoa', 'shadow', 'warm', 'cool'],
 };
 
 export function suggestedShades(subtype: Subtype, category: Category, limit = 4): { name: string; hex: string }[] {
