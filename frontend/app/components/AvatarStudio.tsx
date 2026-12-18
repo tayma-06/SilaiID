@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { Box, Check, Download, ImageIcon, Info, LoaderCircle, LockKeyhole, Palette, Rotate3D, RotateCcw, ShieldCheck, Shirt, Upload } from 'lucide-react';
 import { detectFace } from '../lib/faceLandmarker';
+import { downloadBlob } from '../lib/download';
 import Mascot from './Mascots';
 
 type Item = Record<string, any>;
@@ -192,7 +193,7 @@ function AvatarCanvas({ design, profile, height, bodyTone, photoUrl, withGarment
       const exporter = new GLTFExporter();
       exporter.parse(avatar, result => {
         const blob = new Blob([result instanceof ArrayBuffer ? result : JSON.stringify(result)], { type: 'model/gltf-binary' });
-        const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `silaiD-${(design.name || 'avatar').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.glb`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1200);
+        downloadBlob(blob, `silaiD-${(design.name || 'avatar').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.glb`);
       }, error => onError(message(error)), { binary: true });
     });
     return () => { alive = false; registerExport(null); };

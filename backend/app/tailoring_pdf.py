@@ -11,11 +11,15 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 
 def garment_sketch(design, back=False):
     drawing = Drawing(140, 180)
+    garment = design.get('garment') or 'Kameez'
     sleeve = {'Full':90,'Three-quarter':112,'Short':135,'Sleeveless':150}.get(design['sleeves'],112)
-    hem = {'Straight':38,'A-line':25,'Flared':12}.get(design['silhouette'],25)
-    outline = ([49,158,39,150,43,124,43,92,hem,15,140-hem,15,97,92,97,124,101,150,91,158]
+    hem_x = {'Straight':38,'A-line':25,'Flared':12}.get(design['silhouette'],25)
+    hem_y = {'Top':55,'Kurti':30,'Dress':8}.get(garment,15)
+    if garment == 'Dress': hem_x = max(7, hem_x - 8)
+    elif garment == 'Top': hem_x = min(50, hem_x + 12)
+    outline = ([49,158,39,150,43,124,43,92,hem_x,hem_y,140-hem_x,hem_y,97,92,97,124,101,150,91,158]
                if design['sleeves']=='Sleeveless' else
-               [49,158,32,150,12,sleeve,28,sleeve-6,43,124,43,92,hem,15,140-hem,15,97,92,97,124,112,sleeve-6,128,sleeve,108,150,91,158])
+               [49,158,32,150,12,sleeve,28,sleeve-6,43,124,43,92,hem_x,hem_y,140-hem_x,hem_y,97,92,97,124,112,sleeve-6,128,sleeve,108,150,91,158])
     body = Polygon(outline,
                    fillColor=colors.HexColor(design['color']),strokeColor=colors.HexColor('#40584d'),strokeWidth=1)
     drawing.add(body)
@@ -28,7 +32,7 @@ def garment_sketch(design, back=False):
     elif design['neckline']=='Collar':neck.lineTo(64,144);neck.lineTo(70,151);neck.lineTo(76,144);neck.lineTo(83,158)
     else:neck.curveTo(57,129,83,129,83,158)
     neck.closePath();drawing.add(neck)
-    drawing.add(String(70,0,'Back schematic' if back else 'Front schematic',textAnchor='middle',fontSize=8))
+    drawing.add(String(70,0,f"{'Back' if back else 'Front'} · {garment}",textAnchor='middle',fontSize=8))
     return drawing
 
 

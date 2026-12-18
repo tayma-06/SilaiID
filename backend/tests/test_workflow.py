@@ -33,6 +33,12 @@ def test_end_to_end_snapshot_and_permissions():
     assert current['status']=='Draft'
     assert client.post(f'/api/v1/designs/{id}/feedback',json={'fit':'Just right'},headers=owner).status_code==200
 
+def test_pdf_sketch_handles_all_supported_garment_types():
+    from app.tailoring_pdf import garment_sketch
+    for garment in ['Kameez','Kurti','Dress','Top','Other']:
+        sketch=garment_sketch({'garment':garment,'sleeves':'Full','silhouette':'Flared','neckline':'Round','color':'#779988'})
+        assert sketch is not None
+
 def test_authentication_and_validation():
     assert client.get('/api/v1/profiles').status_code==401
     h=account('validation@example.com')

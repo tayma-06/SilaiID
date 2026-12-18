@@ -23,6 +23,7 @@ import CompleteMyLook, { LookHandoff } from "./components/CompleteMyLook";
 import AvatarStudio from "./components/AvatarStudio";
 import PhotoMeasurementEstimates from "./components/PhotoMeasurementEstimates";
 import Mascot from "./components/Mascots";
+import { downloadBlob } from "./lib/download";
 import PhotoMeasurements from "./components/PhotoMeasurements";
 import { editValue, mergeReading, type Mode, type Reading, type Unit } from "./lib/photoMeasurements";
 import {
@@ -506,16 +507,7 @@ export default function App() {
       undefined,
       true,
     );
-    const u = URL.createObjectURL(b);
-    const a = document.createElement("a");
-    a.href = u;
-    a.download = `silaiD-${active.slice(0, 8)}${version ? "-v" + version : ""}.pdf`;
-    a.rel = "noopener";
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 30000);
+    downloadBlob(b, `silaiD-${active.slice(0, 8)}${version ? "-v" + version : ""}.pdf`);
   }
   const selectedProfile = profiles.find((p) => p.id === profileId),
     ready = designs.filter((d) => d.versions?.length).length;

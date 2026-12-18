@@ -19,6 +19,7 @@ const looks = [
 ];
 type Look = typeof looks[number];
 const featured = looks[4];
+const garmentFilters = ['All', ...Array.from(new Set(looks.map(look => look.garment)))];
 const pinKey = 'silai-inspiration-favorites';
 
 export function useSavedIdeas() {
@@ -201,7 +202,7 @@ export default function Workspace({ view, nav, create, hasDraft, children, ...he
               </button>
             </div>
             {!favorites && <div className="tabs">
-              {['All', 'Kameez', 'Kurti'].map(category =>
+              {garmentFilters.map(category =>
                 <button key={category} className={category === filter ? 'selected' : ''}
                   aria-pressed={category === filter} onClick={() => setFilter(category)}>{category}</button>)}
             </div>}

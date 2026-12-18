@@ -10,6 +10,7 @@ import {
   type Field, type GuideKey, type Guides, type Mode, type Reading, type Unit, type View,
 } from '../lib/photoMeasurements';
 import PhotoRuler from './PhotoRuler';
+import { downloadBlob } from '../lib/download';
 
 type Props = {
   initialMode: Mode;
@@ -230,12 +231,7 @@ export default function PhotoMeasurements({ initialMode, initialUnit, onApply, o
   const text = tailorText(resulting, mode, unit);
 
   function download() {
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.download = 'silaiD-' + mode + '-measurements.txt';
-    link.href = url;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), 'silaiD-' + mode + '-measurements.txt');
   }
 
   return (

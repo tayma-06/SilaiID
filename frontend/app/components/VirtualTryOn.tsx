@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Download, ImageIcon, Info, LoaderCircle, LockKeyhole, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { downloadBlob } from '../lib/download';
 
 type Item = Record<string, any>;
 type Api = (path: string, method?: string, data?: any, raw?: boolean) => Promise<any>;
@@ -165,12 +166,7 @@ export default function VirtualTryOn({ api, token, onAuth, onOpenDesign, onCompl
   async function downloadResult() {
     if (!active) return;
     const blob = await apiRef.current(`/try-on/jobs/${active.id}/result?download=true`, 'GET', undefined, true) as Blob;
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `silaiD-tryon-${active.id.slice(0, 8)}.png`;
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(blob, `silaiD-tryon-${active.id.slice(0, 8)}.png`);
   }
 
   if (!token) return <section className="view tryon-view"><div className="empty-state"><LockKeyhole size={34}/><h2>Sign in to open local try-on research</h2><p>Inputs and generated results stay private to your account.</p><button onClick={onAuth}>Sign in</button></div></section>;
