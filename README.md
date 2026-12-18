@@ -6,7 +6,7 @@ Bangladesh-first tailoring software: turn a garment inspiration into a structure
 - Live API: <https://silaiid-api.onrender.com>
 - API health: <https://silaiid-api.onrender.com/api/v1/health>
 - Documentation index: [docs/README.md](docs/README.md)
-- Demo Vide: <https://youtu.be/p2D7833FwEs?si=we0GccpPPr9dj6Nv>
+- Demo Video: <https://youtu.be/p2D7833FwEs?si=we0GccpPPr9dj6Nv>
 
 ## What it does
 
