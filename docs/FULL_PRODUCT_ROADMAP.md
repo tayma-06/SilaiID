@@ -27,7 +27,7 @@ The local demo account contains synthetic measurements and a synthetic garment i
 - `frontend/app/page.tsx`: the sole application route `/`, using React state to switch workspace, saved designs, studio, SilaiID and fit-history views. Components: `App`, `Garment`, `Choice`, `DesignCard`. There are no separate URL routes for these views yet.
 - `frontend/app/layout.tsx`: root document and metadata.
 - `frontend/app/globals.css`: existing cream/sage editorial design, DM Sans/Manrope with fallbacks, Georgia italics, sidebar, panels, forms, responsive breakpoints at 1450/1180/900/680px, reduced-motion handling.
-- `frontend/next.config.ts`: same-origin `/api/:path*` proxy to `API_URL`, default `http://127.0.0.1:8000`.
+- `frontend/next.config.ts`: local `/api/:path*` fallback proxy to `API_URL`, default `http://127.0.0.1:8000`; production browsers call `NEXT_PUBLIC_API_URL` directly.
 - `frontend/package.json`, lockfile, TypeScript configuration: Next.js 16.4.6, React 19, lucide icons, TypeScript. Scripts: dev, build, start, typecheck. No existing frontend test runner.
 - `backend/app/main.py`: original entire backend (auth, records, measurements, uploads, design snapshots, PDFs, feedback, simulated sharing).
 - `backend/tests/test_workflow.py`: original four integration tests. Test DB/uploads are temporary, separate from user data.

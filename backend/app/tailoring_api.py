@@ -15,6 +15,7 @@ from sqlmodel import Session, select
 
 from .applink import (PHONE, MAX_SMS_PARTS, callback_allowed, configured, get_caas_provider, get_sms_provider,
                       normalize_address, sms_parts, unicode_enabled)
+from .config import enabled as flag_enabled
 
 lock = RLock()
 
@@ -130,7 +131,7 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
 
     @app.get('/api/v1/sms/status')
     def status(owner: Owner, provider=Depends(get_sms_provider)):
-        return dict(**provider.status(), inbound_provisioned=os.getenv('APPLINK_INBOUND_ENABLED') == 'true',
+        return dict(**provider.status(), inbound_provisioned=flag_enabled('APPLINK_INBOUND_ENABLED', auto_with_credentials=True),
                     phone_verification_enabled=False, caas=get_caas_provider().status(),
                     ussd_enabled=os.getenv('APPLINK_USSD_ENABLED') == 'true')
 
@@ -162,7 +163,7 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
                 raise HTTPException(409, 'Invalid server inbound keyword configuration.')
             prefix = keyword + ' ' if keyword else ''
             message = compose_message(body.language, reference, snapshot, prefix,
-                                      os.getenv('APPLINK_INBOUND_ENABLED') == 'true')
+                                      flag_enabled('APPLINK_INBOUND_ENABLED', auto_with_credentials=True))
             if (body.language == 'en' and len(message) > 160) or sms_parts(message) > MAX_SMS_PARTS:
                 raise HTTPException(409, 'Provisioned SMS reply syntax exceeds one message. Shorten the keyword.')
             data = dict(design_id=design_id, version=body.version, phone=body.phone, consent=True,

@@ -76,7 +76,7 @@ npm.cmd run dev
 # Or: npm.cmd run build; npm.cmd run start
 ```
 
-Open **http://127.0.0.1:3000**. API docs: http://127.0.0.1:8000/docs. SQLite initializes automatically; retain `backend/silaiid.db`. `.env.example` is documentation, not auto-loaded. Explicitly set `VISION_PROVIDER=local-server`; the legacy unset default remains `local` (PyTorch).
+Open **http://127.0.0.1:3000**. API docs: http://127.0.0.1:8000/docs. SQLite initializes automatically; retain `backend/silaiid.db`. Copy `.env.example` to root `.env` or `backend/.env` to auto-load settings. For this GPU demo explicitly set `VISION_PROVIDER=local-server`; unset now means `auto` (hosted key if present, otherwise loopback server).
 
 Register through **Sign in / Create my workspace**. Save approved measurements in **My SilaiID**; then **Design Studio → upload → Analyze garment → correct → approve → Use reviewed suggestions → customize → Save draft → Review my design → Confirm design & measurements → Download tailoring card**.
 

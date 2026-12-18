@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 from typing import Literal
 
+from .applink import ACTIVE_SUBSCRIPTION_STATES, get_subscription_manager
 from .tailoring_api import now
 
 BINDING = 'subscription_binding'
@@ -55,12 +56,19 @@ def install_preference_routes(app, Owner, engine, Record):
         prefs = preferences_for(session, Record, owner)
         binding = binding_for(session, Record, owner)
         mirror = mirror_for(session, Record, binding['phone']) if binding else None
+        operator_status = mirror.get('subscription_status') if mirror else None
+        lifecycle = get_subscription_manager().status()
+        can_manage = lifecycle['can_manage'] and bool(binding)
         return dict(preferences=prefs, phone_verified=bool(binding),
                     phone_suffix=binding['phone'][-4:] if binding else None,
-                    operator_status=mirror.get('subscription_status') if mirror else None,
+                    operator_status=operator_status,
                     operator_updated_at=mirror.get('last_event_at') if mirror else None,
-                    activation_available=False, unsubscribe_available=False,
-                    reason='Preferences are saved locally. Operator activation and unsubscription are unavailable; contact your operator to cancel an existing paid subscription.')
+                    activation_available=can_manage and operator_status not in ACTIVE_SUBSCRIPTION_STATES,
+                    unsubscribe_available=can_manage and operator_status in ACTIVE_SUBSCRIPTION_STATES,
+                    lifecycle_enabled=lifecycle['enabled'],
+                    reason=('Operator activation and cancellation are available for this verified subscriber. AppLink performs recurring charging.'
+                            if can_manage else
+                            'Preferences are saved locally. Operator activation and cancellation require verified subscriber ownership and configured AppLink credentials.'))
 
     @app.get('/api/v1/applink/subscription/preferences')
     def get_preferences(owner: Owner):

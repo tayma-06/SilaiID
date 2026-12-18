@@ -8,7 +8,10 @@ from pathlib import Path
 from typing import Annotated, Literal
 from xml.sax.saxutils import escape
 
+from . import config
+
 from fastapi import Depends, FastAPI, HTTPException, UploadFile, Header
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, model_validator
@@ -22,6 +25,7 @@ from .vision_api import install_vision_routes
 from .tailoring_api import install_tailoring_routes
 from .applink_channels_api import install_channel_routes
 from .subscription_api import install_subscription_routes
+from .subscription_lifecycle import install_subscription_lifecycle
 from .customer_updates import install_customer_updates
 from .subscription_webhook import install_subscription_webhook
 from .beauty_api import install_beauty_routes
@@ -54,6 +58,9 @@ class Record(SQLModel, table=True):
 SQLModel.metadata.create_all(engine)
 upgrade_color_preferences(engine)
 app = FastAPI(title='SilaiID API', version='0.1.0')
+_cors_origins = [origin.strip() for origin in os.getenv('CORS_ORIGINS', '').split(',') if origin.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=_cors_origins or ['*'], allow_credentials=False,
+                   allow_methods=['*'], allow_headers=['*'])
 
 def put(owner, kind, data, id=None):
     with Session(engine) as s:
@@ -314,6 +321,7 @@ install_tailoring_routes(app, Owner, get, put, listing, engine, Record)
 install_customer_updates(app, Owner, get, engine, Record)
 install_channel_routes(app, Owner, get, engine, Record)
 install_subscription_routes(app, Owner, put, engine, Record)
+install_subscription_lifecycle(app, Owner, engine, Record)
 install_subscription_webhook(app, engine, Record)
 install_beauty_routes(app, Owner, get, put, listing, engine, Record, UPLOADS)
 install_color_routes(app, Owner, engine)

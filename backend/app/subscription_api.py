@@ -14,7 +14,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field, StrictBool
 from sqlmodel import Session, select
 
-from .applink import PHONE, SubscriptionResult, get_subscription_notifier
+from .applink import PHONE, SubscriptionResult, get_subscription_manager, get_subscription_notifier
 from .subscription_preferences import (binding_for, mirror_for, preferences_for,
                                        install_preference_routes)
 
@@ -49,8 +49,9 @@ class SubscriptionNotify(BaseModel):
 def install_subscription_routes(app, Owner, put, engine, Record):
     install_preference_routes(app, Owner, engine, Record)
     @app.get('/api/v1/applink/subscription/status')
-    def status(owner: Owner, notifier=Depends(get_subscription_notifier)):
-        return notifier.status()
+    def status(owner: Owner, notifier=Depends(get_subscription_notifier),
+               manager=Depends(get_subscription_manager)):
+        return dict(**notifier.status(), lifecycle=manager.status())
 
     @app.post('/api/v1/applink/subscription/notify')
     def notify(body: SubscriptionNotify, owner: Owner, notifier=Depends(get_subscription_notifier)):

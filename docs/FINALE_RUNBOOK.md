@@ -28,7 +28,7 @@ backend\.venv\Scripts\python backend\scripts\seed_demo.py --base-url https://<se
 
 This wakes the backend, prints SMS readiness from `/api/v1/health`, and leaves a confirmed "Eid kurti (demo)" design ready to send. Re-run it 5 minutes before going on stage. For finale week consider Render Starter (no sleep) plus a persistent disk.
 
-Bring: the consenting tailor test phone (charged, on screen via a document camera or screen mirror), the laptop with the local Qwen server if showing AI recognition (the cloud backend runs `VISION_PROVIDER=manual`), and the screenshots from section 4 as a fallback.
+Bring: the consenting tailor test phone (charged, on screen via a document camera or screen mirror), and the screenshots from section 4 as a fallback. The cloud backend runs hosted AI when `GEMINI_API_KEY` is set; the local Qwen server is only needed for the offline GPU demo.
 
 ## 3. Demo script (story first)
 

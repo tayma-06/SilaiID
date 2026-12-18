@@ -2,13 +2,19 @@
 
 ## Architecture
 
-`app/vision.py` defines validated `GarmentAttributes`, a replaceable `VisionProvider` protocol, `LocalQwenVisionProvider`, `RemoteQwenVisionProvider`, and `ManualVisionProvider`. The local adapter calls the real `Qwen2_5_VLForConditionalGeneration.generate` with the uploaded garment image and a structured extraction prompt. Model code is not downloaded/executed with `trust_remote_code`; only official weights/processor files are read locally.
+`app/vision.py` defines validated `GarmentAttributes`, a replaceable `VisionProvider` protocol, `HostedVisionProvider`, `RemoteQwenVisionProvider`, `LocalQwenVisionProvider`, and `ManualVisionProvider`. The hosted adapter uses a managed multimodal API with the uploaded garment image. The local adapter calls the real `Qwen2_5_VLForConditionalGeneration.generate` with the uploaded garment image and a structured extraction prompt. Model code is not downloaded/executed with `trust_remote_code`; only official weights/processor files are read locally.
 
 `app/vision_api.py` integrates owner-scoped jobs/reviews with the existing record table. The queue admits at most two tasks, local model inference is serialized, and jobs transition queued → running → succeeded / failed / unavailable. Background work runs in the backend process; it is not a durable distributed worker. A restart marks pending tasks failed and allows a new request. One Uvicorn worker is intended for the local prototype.
 
 The upload endpoint never invokes AI or sends images externally. Local inference never downloads weights from inside an image request. Remote requests use a fixed administrator-configured endpoint, no redirects or inherited proxy credentials, and require the user's per-image opt-in matching the shown destination. Failed or invalid output leaves the private inspiration and manual editor available. No model output automatically creates or changes a design.
 
 The upload screen shows the original image, provider status, explicit Analyze action, progress/errors, all required editable garment fields, approximate color names/swatches, decoration, and uncertainty. **Use reviewed suggestions** persists a separate approved review before applying supported fields to the existing editor. A later **Save draft** persists the design's review reference. Unknown/unsupported values are shown in review and do not overwrite manual editor defaults; users must check those editor choices. Fabric and measurements are not inferred. All visible suggestions must still be checked before tailoring.
+
+## Live hosted AI
+
+Set `VISION_PROVIDER=hosted` on the backend and provide `GEMINI_API_KEY` privately. The app uses Gemini's OpenAI-compatible `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` endpoint with `gemini-3.5-flash-lite` by default; `VISION_REMOTE_MODEL` can override the model. `VISION_API_KEY` is accepted as a Gemini alias and `OPENAI_API_KEY` selects `gpt-4o-mini` on `https://api.openai.com/v1/chat/completions`. Keep the key server-side only; `/api/v1/vision/status` exposes the destination but never the key.
+
+`VISION_PROVIDER=auto` selects the hosted provider when any hosted key exists and otherwise falls back to the loopback GPU server. In Render, the Blueprint sets `hosted` and asks for `GEMINI_API_KEY` through `sync: false`. As before, the browser shows the exact destination and requires per-image `external_opt_in` plus matching `consent_destination`; no automatic image sharing. The hosted request timeout is 60 seconds; invalid output still fails into manual editing.
 
 ## Working local setup — Windows PowerShell
 

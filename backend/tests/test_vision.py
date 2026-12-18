@@ -146,6 +146,35 @@ def test_remote_adapter_transmits_actual_image_and_validates(monkeypatch,tmp_pat
     monkeypatch.setenv('VISION_REMOTE_URL','https://user:secret@gpu.example.test/api')
     assert not RemoteQwenVisionProvider().status().available
 
+def test_hosted_ai_is_enabled_by_key_and_keeps_consent_boundary(monkeypatch,tmp_path):
+    monkeypatch.setenv('VISION_PROVIDER','hosted')
+    monkeypatch.setenv('GEMINI_API_KEY','test-key-not-a-real-secret')
+    monkeypatch.delenv('VISION_REMOTE_URL',raising=False)
+    monkeypatch.delenv('VISION_REMOTE_MODEL',raising=False)
+    monkeypatch.delenv('VISION_REMOTE_TOKEN',raising=False)
+    info=get_vision_provider().status()
+    assert info.provider=='hosted' and info.available and info.external
+    assert info.destination=='https://generativelanguage.googleapis.com'
+    assert info.model=='gemini-3.5-flash-lite'
+    assert 'test-key-not-a-real-secret' not in str(info)
+    image=tmp_path/'image.jpg';image.write_bytes(b'hosted-image-bytes')
+    seen=[]
+    def handler(request):
+        seen.append(request.headers.get('authorization'))
+        body=json.loads(request.content)
+        assert body['model']=='gemini-3.5-flash-lite'
+        assert body['reasoning_effort']=='low'
+        assert body['messages'][0]['content'][1]['image_url']['url'].endswith('aG9zdGVkLWltYWdlLWJ5dGVz')
+        return httpx.Response(200,json={'choices':[{'message':{'content':json.dumps(ATTRIBUTES)}}]})
+    provider=get_vision_provider()
+    provider.transport=httpx.MockTransport(handler)
+    assert provider.analyze(image).neckline=='round'
+    assert seen==['Bearer test-key-not-a-real-secret']
+    monkeypatch.setenv('VISION_PROVIDER','auto')
+    assert get_vision_provider().status().provider=='hosted'
+    monkeypatch.delenv('GEMINI_API_KEY')
+    assert not get_vision_provider().status().available
+
 def test_queue_capacity_is_bounded(context):
     from app.vision_api import slots
     client,h,image_id,_=context;app.dependency_overrides[get_vision_provider]=lambda:TestProvider()

@@ -74,8 +74,10 @@ There is no seeded personal data or default password. Register separate accounts
 - Immutable confirmed design and measurement snapshots; cm storage with inches conversion.
 - Validated private image uploads, EXIF orientation normalization, metadata stripping, size and pixel limits.
 - ReportLab PDF output with confirmed garment details, body measurements versus preferred garment dimensions, notes, and a tailor checklist.
-- Consent-required SMS simulation, idempotency key handling, and notification history. No messages are sent.
-- Integration tests for the main workflow, historical snapshots, private uploads, authentication, validation, and SMS simulation.
+- Consent-required SMS simulation, idempotency key handling, and notification history. No messages are sent by the legacy simulator.
+- AppLink SMS workflow with exact-preview approval, delivery receipts, tailor replies and one-attempt-per-phase customer updates.
+- AppLink subscription preferences, observed status callbacks, consented lifecycle activation/cancellation and charging records.
+- Integration tests for the main workflow, historical snapshots, private uploads, authentication, validation, SMS and subscription lifecycle.
 
 ## Database
 
@@ -88,15 +90,15 @@ cd backend
 .\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Set environment variables in the process; `.env.example` is documentation and is not auto-loaded. The initial schema is created at startup. Records use a generic owner-scoped JSON envelope for this MVP; dedicated relational tables and Alembic migrations are follow-up work before production.
+Set environment variables in the process or save a copy of `.env.example` as `.env` in the repository root or `backend/`. The file is loaded at startup and never overrides real process variables. The initial schema is created at startup. Records use a generic owner-scoped JSON envelope for this MVP; dedicated relational tables and Alembic migrations are follow-up work before production.
 
 ## Deploy (Vercel frontend + Render backend)
 
-The release candidate prepares the entire FastAPI backend for Render and the Next.js frontend for Vercel. **Stop for review before pushing or deploying.** All AppLink sending, inbound actions, USSD, subscription reporting and CaaS flags remain disabled. Deploying the handlers does not activate the services.
+The release candidate prepares the entire FastAPI backend for Render and the Next.js frontend for Vercel. Configuration comes from process variables or a root/`backend` `.env`, with process variables taking priority. Adding `APPLINK_APP_ID` and `APPLINK_PASSWORD` enables SMS, inbound replies, subscription reporting and subscription lifecycle automatically; an explicit flag overrides that default. CaaS and USSD keep separate opt-in flags. Deploying the handlers does not by itself provision a service or guarantee delivery.
 
 See [the implementation audit and verification results](docs/APPLINK_RELEASE_AUDIT.md) and [complete Render environment, Vercel settings and AppLink callback URLs](docs/APPLINK_ENV_TEMPLATE.md). The proposed Render Blueprint uses PostgreSQL and a persistent upload disk on paid plans, with automatic deployment off; the plans and any migration of existing data need approval before applying it. Existing uploads must be backed up and copied to /var/data/uploads before changing the upload path.
 
-Vercel uses root directory frontend, npm ci, and npm run setup:beauty-assets && npm run build. Set the server-side API_URL to the actual Render HTTPS origin; rebuild when it changes. No AppLink credentials belong on the frontend. Cloud defaults use manual vision and disable research try-on until a separate GPU worker is available.
+Vercel uses root directory frontend, npm ci, and npm run setup:beauty-assets && npm run build. Set `NEXT_PUBLIC_API_URL` to the actual Render HTTPS origin so the browser calls the API directly and avoids the Vercel rewrite hop; rebuild when it changes. `API_URL` remains only the local rewrite fallback, and the backend's `CORS_ORIGINS` must allow the Vercel origin. No AppLink credentials belong on the frontend. Cloud AI uses the hosted multimodal provider when `GEMINI_API_KEY` is set; research try-on stays disabled until a separate GPU worker is available.
 
 ## Verify
 
@@ -113,7 +115,7 @@ npm run test:real
 
 ## Deliberate limits
 
-This is a local functional MVP, not the entire long-term roadmap. Garment analysis now has a real local Qwen inference adapter, an explicitly configured remote GPU adapter, and **manual fallback**. The verified local route uses llama.cpp Vulkan with completed, SHA-256-verified GGUF model/projector files in this checkout; it does not require PyTorch. Remote images are sent only after per-image opt-in for the configured destination. See [Garment AI setup and verification](docs/GARMENT_AI.md) for actual execution evidence and limitations; API test doubles are not evidence of real inference. No model is trained or fine-tuned. The legacy SMS preview is explicitly simulated. The AppLink workflow has guarded real adapters and mocked test coverage; live transactions remain disabled and unverified. Preview geometry is illustrative; it does not simulate physical fit. The PDF uses ReportLab's standard Latin fonts; Bangla shaping and full Unicode output need a tested font/rendering pipeline before Bangla PDFs are supported.
+This is a local functional MVP, not the entire long-term roadmap. Garment analysis now has a hosted multimodal adapter, a real local Qwen inference adapter, an explicitly configured remote GPU adapter, and **manual fallback**. The verified local route uses llama.cpp Vulkan with completed, SHA-256-verified GGUF model/projector files in this checkout; it does not require PyTorch. Remote images are sent only after per-image opt-in for the configured destination. See [Garment AI setup and verification](docs/GARMENT_AI.md) for actual execution evidence and limitations; API test doubles are not evidence of real inference. No model is trained or fine-tuned. The legacy SMS preview is explicitly simulated. The AppLink workflow has guarded real adapters and mocked test coverage; a live transaction is only attempted with real credentials and explicit user consent, and none is claimed here. Preview geometry is illustrative; it does not simulate physical fit. The PDF uses ReportLab's standard Latin fonts; Bangla shaping and full Unicode output need a tested font/rendering pipeline before Bangla PDFs are supported.
 
 Production work still includes email verification/recovery, rate limits, stronger server-side sessions/cookies, account deletion and export, object-storage lifecycle management, migrations, provider integration, observability, and deployment. Do not expose this development server publicly. Google Fonts is optional; system font fallbacks work without it.
 
@@ -131,6 +133,8 @@ Real RTX 5050 GPU inference and the React/API/review/save/PDF workflow passed. B
 
 ## Applink SMS integration
 
-The review screen now creates consented tailoring requests, previews the exact SMS, and separates gateway acceptance, delivery receipts and optional tailor responses. Live sending is disabled by default and restricted to explicitly approved recipients. The original simulator remains labeled and cannot send real messages. Phone-verification interfaces stay disabled because the documented AppLink OTP flow activates subscriptions.
+The review screen creates consented tailoring requests, previews the exact SMS, and separates gateway acceptance, delivery receipts and optional tailor responses. Live sending is restricted to approved recipients. The original simulator remains labeled and cannot send real messages. Phone-verification interfaces stay disabled because the documented AppLink OTP flow activates subscriptions.
+
+Subscription preferences are local; activation and cancellation are separate, consented lifecycle actions that call `/subscription/send`, with charging records read from `/subscription/getSubscriberChargingInfo`. A verified subscriber binding is required, full numbers never reach the browser, and AppLink owns recurring charging. Adding credentials enables these services; no live delivery or billing is claimed until a real transaction is executed.
 
 See [setup, allowed host IPs and the unsent support draft](docs/APPLINK_SETUP.md) and [implementation, configuration and live-test requirements](docs/APPLINK_INTEGRATION.md). No real SMS/API transaction is claimed: application credentials, provisioning and explicit test approval are still required. DNS/TLS reachability was checked without an API call. Regression results after integration: 89 backend tests (including 11 outbound subscription-notifier and 14 inbound Subscriber Notification callback tests, all mocked) and 23 frontend tests passed (1 opt-in real-model test skipped), plus TypeScript typecheck and production build. Do not push, enable billing, or send a real message without explicit approval.

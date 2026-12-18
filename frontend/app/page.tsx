@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === "production" ? "https://silaiid-api.onrender.com" : "")).replace(/\/$/, "");
 import VisionAnalysis from "./components/VisionAnalysis";
 import FitAvatar from "./components/FitAvatar";
 import {
@@ -333,7 +334,7 @@ export default function App() {
   }, [token, design.inspiration_id]);
 
   async function api(path: string, method = "GET", data?: any, raw = false) {
-    const res = await fetch("/api/v1" + path, {
+    const res = await fetch(API_BASE + "/api/v1" + path, {
       method,
       headers: {
         ...(token ? { Authorization: "Bearer " + token } : {}),

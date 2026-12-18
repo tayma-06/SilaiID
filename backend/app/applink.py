@@ -18,6 +18,8 @@ from typing import Protocol
 import httpx
 from fastapi import HTTPException
 
+from .config import enabled as flag_enabled
+
 API = 'https://api.applink.com.bd'
 DEFAULT_BASE_URL = API
 SMS_URL = API + '/sms/send'
@@ -30,6 +32,8 @@ PHONE = r'\+8801[3-9]\d{8}'
 MAX_SMS_PARTS = 3
 SUBSCRIPTION_STATUSES = frozenset({'REGISTERED', 'UNREGISTERED'})
 SUBSCRIPTION_FREQUENCIES = frozenset({'daily', 'weekly', 'monthly', 'yearly'})
+SUBSCRIPTION_STATES = frozenset({'INITIAL', 'REG_PENDING', 'TRIAL', 'REGISTERED', 'UNREGISTERED', 'TEMPORARY_BLOCKED'})
+ACTIVE_SUBSCRIPTION_STATES = frozenset({'TRIAL', 'REGISTERED', 'TEMPORARY_BLOCKED'})
 
 
 def configured(name, legacy=None):
@@ -155,7 +159,7 @@ class ApplinkSmsProvider:
     def status(self):
         missing = [name for name, value in [('APPLINK_APP_ID', self.application_id),
                    ('APPLINK_PASSWORD', self.password), ('APPLINK_ALLOWED_RECIPIENTS', self.recipients)] if not value]
-        enabled = os.getenv('APPLINK_SMS_ENABLED') == 'true'
+        enabled = flag_enabled('APPLINK_SMS_ENABLED', auto_with_credentials=True)
         return dict(provider='applink', configured=not missing, enabled=enabled,
                     can_send=enabled and not missing, missing=missing,
                     reason='Live SMS requires operator approval and APPLINK_SMS_ENABLED=true.' if not enabled
@@ -220,7 +224,7 @@ class ApplinkSubscriptionNotifier:
     def status(self):
         missing = [name for name, value in [('APPLINK_APP_ID', self.application_id),
                    ('APPLINK_PASSWORD', self.password)] if not value]
-        enabled = os.getenv('APPLINK_SUBSCRIPTION_NOTIFY_ENABLED') == 'true'
+        enabled = flag_enabled('APPLINK_SUBSCRIPTION_NOTIFY_ENABLED', auto_with_credentials=True)
         return dict(provider='applink', configured=not missing, enabled=enabled,
                     can_notify=enabled and not missing, missing=missing,
                     reason='Subscription notifications require APPLINK_SUBSCRIPTION_NOTIFY_ENABLED=true.' if not enabled
@@ -376,3 +380,140 @@ def get_caas_provider():
 
 def get_subscription_notifier() -> SubscriptionNotifier:
     return ApplinkSubscriptionNotifier()
+
+
+@dataclass(frozen=True)
+class SubscriptionActionResult:
+    status: str
+    code: str | None = None
+    subscription_status: str | None = None
+
+
+@dataclass(frozen=True)
+class ChargingInfoResult:
+    status: str
+    code: str | None = None
+    subscribers: tuple = ()
+
+
+class ApplinkSubscriptionManager:
+    """Lifecycle client for /subscription/send, charging info and base size.
+
+    Every call is one explicit, consent-gated POST. AppLink owns recurring
+    charging once a subscriber is registered; this client only starts or stops
+    that state and reads the charging record back.
+    """
+
+    ACTIONS = {'activate': '1', 'cancel': '0'}
+
+    def __init__(self, transport=None):
+        self.transport = transport
+        self.application_id = configured('APPLINK_APP_ID', 'APPLINK_APPLICATION_ID')
+        self.password = os.getenv('APPLINK_PASSWORD', '')
+        self.subscribers = (allowlist('APPLINK_SUBSCRIPTION_ALLOWED_SUBSCRIBERS')
+                            or allowlist('APPLINK_ALLOWED_RECIPIENTS'))
+
+    def status(self):
+        missing = [name for name, value in [('APPLINK_APP_ID', self.application_id),
+                   ('APPLINK_PASSWORD', self.password)] if not value]
+        is_enabled = flag_enabled('APPLINK_SUBSCRIPTION_ENABLED', auto_with_credentials=True)
+        return dict(provider='applink', configured=not missing, enabled=is_enabled,
+                    can_manage=is_enabled and not missing, missing=missing,
+                    reason='Subscription lifecycle requires APPLINK_SUBSCRIPTION_ENABLED or configured credentials.' if not is_enabled
+                    else ('Server credentials are missing.' if missing else 'Configured; provisioning and billing remain unverified.'),
+                    endpoints=dict(change=app_base_url() + '/subscription/send',
+                                   charging_info=app_base_url() + '/subscription/getSubscriberChargingInfo',
+                                   base_size=app_base_url() + '/subscription/query-base'),
+                    allowed_subscribers=len(self.subscribers), requires_verified_binding=True,
+                    recurring_charged_by_operator=True, live_verified=False)
+
+    def can_manage_subscriber(self, phone):
+        return (self.status()['can_manage'] and normalize_address(phone) == phone
+                and (not self.subscribers or phone in self.subscribers))
+
+    def _credentials(self):
+        return dict(version='1.0', applicationId=self.application_id, password=self.password)
+
+    def change(self, phone, action):
+        if action not in self.ACTIONS:
+            raise ValueError('Unsupported subscription action.')
+        if not self.can_manage_subscriber(phone):
+            raise PermissionError('Subscription lifecycle is disabled or this subscriber is not approved.')
+        payload = dict(self._credentials(), subscriberId='tel:' + phone.removeprefix('+'),
+                       action=self.ACTIONS[action])
+        try:
+            body = _post(self.transport, app_base_url() + '/subscription/send', payload)
+        except (httpx.HTTPError, ValueError, TypeError):
+            return SubscriptionActionResult('unknown')
+        if body is None:
+            return SubscriptionActionResult('unknown')
+        code = body.get('statusCode')
+        if isinstance(code, str) and re.fullmatch(r'E\d{4}', code):
+            return SubscriptionActionResult('rejected', code)
+        if code != 'S1000':
+            return SubscriptionActionResult('unknown', code if isinstance(code, str) else None)
+        state = body.get('subscriptionStatus')
+        return SubscriptionActionResult(action, code, state if state in SUBSCRIPTION_STATES else None)
+
+    def charging_info(self, phones):
+        if not self.status()['can_manage']:
+            raise PermissionError('Subscription lifecycle is disabled or unconfigured.')
+        numbers = list(phones)
+        if not numbers or len(numbers) > 10:
+            raise ValueError('Provide between one and ten subscribers.')
+        subscriber_ids = []
+        for phone in numbers:
+            if normalize_address(phone) != phone:
+                raise ValueError('Invalid subscriber phone.')
+            if self.subscribers and phone not in self.subscribers:
+                raise PermissionError('This subscriber is not approved.')
+            subscriber_ids.append('tel:' + phone.removeprefix('+'))
+        payload = dict(self._credentials(), subscriberIds=subscriber_ids)
+        try:
+            body = _post(self.transport, app_base_url() + '/subscription/getSubscriberChargingInfo', payload)
+        except (httpx.HTTPError, ValueError, TypeError):
+            return ChargingInfoResult('unknown')
+        if body is None:
+            return ChargingInfoResult('unknown')
+        code = body.get('statusCode')
+        if isinstance(code, str) and re.fullmatch(r'E\d{4}', code):
+            return ChargingInfoResult('rejected', code)
+        if code != 'S1000':
+            return ChargingInfoResult('unknown', code if isinstance(code, str) else None)
+        rows = body.get('destinationResponses')
+        subscribers = []
+        for item in rows if isinstance(rows, list) else []:
+            if not isinstance(item, dict):
+                continue
+            phone = normalize_address(item.get('subscriberId'))
+            if not phone:
+                continue
+            state = item.get('subscriptionStatus')
+            subscribers.append(dict(phone=phone,
+                                    subscription_status=state if state in SUBSCRIPTION_STATES else None,
+                                    last_charged_date=item.get('lastChargedDate') if isinstance(item.get('lastChargedDate'), str) else None,
+                                    last_charged_amount=item.get('lastChargedAmount') if isinstance(item.get('lastChargedAmount'), str) else None,
+                                    number_type=item.get('numberType') if isinstance(item.get('numberType'), str) else None,
+                                    code=item.get('statusCode') if isinstance(item.get('statusCode'), str) else None))
+        return ChargingInfoResult('accepted', code, tuple(subscribers))
+
+    def base_size(self):
+        if not self.status()['can_manage']:
+            raise PermissionError('Subscription lifecycle is disabled or unconfigured.')
+        try:
+            body = _post(self.transport, app_base_url() + '/subscription/query-base', self._credentials())
+        except (httpx.HTTPError, ValueError, TypeError):
+            return dict(status='unknown')
+        if body is None:
+            return dict(status='unknown')
+        code = body.get('statusCode')
+        if isinstance(code, str) and re.fullmatch(r'E\d{4}', code):
+            return dict(status='rejected', code=code)
+        size = body.get('baseSize')
+        if code != 'S1000' or not isinstance(size, str) or not size.isdigit():
+            return dict(status='unknown', code=code if isinstance(code, str) else None)
+        return dict(status='accepted', code=code, base_size=int(size))
+
+
+def get_subscription_manager():
+    return ApplinkSubscriptionManager()

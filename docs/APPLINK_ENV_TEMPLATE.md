@@ -10,9 +10,12 @@ The root render.yaml prepares the entire Docker backend, PostgreSQL and durable 
 |---|---|---|
 | DATABASE_URL | Render PostgreSQL internal connection string | Blueprint fromDatabase; never commit the resolved credential |
 | UPLOAD_DIR | /var/data/uploads | Persistent disk mounted at /var/data; preserve existing uploads before migration |
-| VISION_PROVIDER | manual | Complete API deployed; local GPU inference is unavailable on this host |
+| VISION_PROVIDER | hosted | Complete API deployed; hosted AI is selected on this host |
 | TRYON_RESEARCH_ENABLED | false | Research GPU worker remains unavailable |
 | PYTHONUNBUFFERED | 1 | Logs |
+| GEMINI_API_KEY | blank until provisioned | Private hosted AI key; never returned to the browser |
+| VISION_REMOTE_MODEL | gemini-3.5-flash-lite | Fast multimodal model used by the hosted provider |
+| CORS_ORIGINS | blank until Vercel URL confirmed | Comma-separated browser origins allowed to call the API directly |
 | PORT | Render-provided | Do not override; Docker defaults to 8000 locally |
 | APPLINK_BASE_URL | https://api.applink.com.bd | Server-only gateway destination |
 | APPLINK_APP_ID | blank until provisioned | AppLink application ID; private Render setting |
@@ -38,7 +41,7 @@ Render asks for sync:false fields when applying a Blueprint. Blank/unset credent
 
 Legacy APPLINK_APPLICATION_ID and APPLINK_SOURCE_ADDRESS are accepted only when the current names are unset. Remove conflicting legacy values after reviewing the existing service. No APPLINK value belongs in NEXT_PUBLIC_* or frontend environment variables.
 
-Optional vision settings are intentionally **unset** for this release: VISION_REMOTE_URL, VISION_REMOTE_TOKEN, VISION_REMOTE_MODEL, VISION_LOCAL_URL, VISION_LOCAL_MODEL, VISION_MODEL_DIR, VISION_DEVICE, VISION_QUANTIZATION. Changing VISION_PROVIDER requires a separate inference host/model setup and the existing per-image sharing consent. The full backend can run with manual vision.
+VISION_REMOTE_URL, VISION_REMOTE_TOKEN and the local GPU settings are intentionally **unset**: VISION_LOCAL_URL, VISION_LOCAL_MODEL, VISION_MODEL_DIR, VISION_DEVICE, VISION_QUANTIZATION. Hosted AI uses the documented Gemini endpoint by default and still requires the existing per-image sharing consent. Setting `VISION_PROVIDER=manual` disables AI while keeping the rest of the backend usable.
 
 ## Render service settings
 
@@ -59,9 +62,10 @@ Optional vision settings are intentionally **unset** for this release: VISION_RE
 | Install | npm ci |
 | Build | npm run setup:beauty-assets && npm run build |
 | Output directory | Framework default |
+| NEXT_PUBLIC_API_URL | https://silaiid-api.onrender.com **only if this is the actual Render service URL** |
 | API_URL | https://silaiid-api.onrender.com **only if this is the actual Render service URL** |
 
-API_URL is server-side and embedded in the rewrite at build time: rebuild the frontend when it changes. /api/* proxies to the backend; browser requests remain same-origin. Use a separate staging backend for preview deployments. Do not point test suites at production. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs).
+The browser calls `NEXT_PUBLIC_API_URL` directly, removing the Vercel serverless proxy hop; rebuild the frontend when it changes. `API_URL` is only the fallback for the local `/api/*` rewrite. Set the same hostname in the backend's `CORS_ORIGINS` along with the Vercel origin. Use a separate staging backend for preview deployments. Do not point test suites at production. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs).
 
 The service name suggests https://silaiid-api.onrender.com, but this audit has not authenticated to Render to confirm the actual hostname. All URLs below are ready to use only after replacing that host if necessary.
 
@@ -106,7 +110,7 @@ USSD: authenticated subscriber sees paged references and states, chooses an orde
 
 CaaS: the existing brief debit/OTP implementation is preserved behind two flags and is optional. OTP values are never stored. Unknown and exhausted-OTP outcomes cannot initiate another debit. Callback correlation uses persisted random external transaction IDs, known internal IDs, approved amount and authenticated ingress. Premium AI product selection, fulfillment and entitlement enforcement are **not implemented**; premium_ai_available is false. No pricing is invented.
 
-Subscription: local preference controls do not activate, cancel or bill an operator subscription. The UI only exposes observed operator state for an independently verified subscriber binding. The offline script backend/scripts/bind_applink_subscriber.py requires explicit DATABASE_URL, an existing account and verification evidence; it must not be used on a self-asserted number. It never calls AppLink. Masked subscriber identifiers need operator-approved account mapping before exposure. Outbound notify can only report the bound subscriber's observed state/frequency, with consent and preferences for REGISTERED. There is no /subscription/send client or public activation route. To cancel an existing paid operator subscription, contact the operator until an approved cancellation flow exists.
+Subscription: local preference controls never activate or bill anything by themselves. The UI shows observed operator state only for an independently verified subscriber binding. The offline script backend/scripts/bind_applink_subscriber.py requires explicit DATABASE_URL, an existing account and verification evidence; it must not be used on a self-asserted number. It never calls AppLink. Masked subscriber identifiers need operator-approved account mapping before exposure. Outbound notify only reports the bound subscriber's observed state/frequency, with consent and preferences for REGISTERED. The separate lifecycle client calls /subscription/send (activate/cancel), /subscription/getSubscriberChargingInfo and /subscription/query-base. Activation and cancellation require the verified binding, explicit per-action consent, saved preferences, an approved subscriber and a unique idempotency key; full numbers never reach the browser. AppLink owns recurring charging. Flags may be left unset: credentials enable SMS, inbound replies, subscription reporting and subscription lifecycle automatically, while explicit true/false wins. CaaS and USSD still need their own flags.
 
 ## Contract references and remaining live verification
 
