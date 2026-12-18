@@ -30,10 +30,21 @@ services:
         value: /var/data/uploads
       - key: VISION_PROVIDER
         value: hosted
+      # Hosted AI picks the first available key in priority order: Groq, xAI/Grok,
+      # Gemini, OpenAI. VISION_REMOTE_MODEL is applied only to Gemini, so this
+      # documented value cannot pair a Gemini model ID with a Groq/xAI/OpenAI key.
+      # Secrets use sync:false; set only what you have.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: VISION_REMOTE_MODEL
         value: gemini-3.5-flash-lite
+      - key: OPENAI_API_KEY
+        sync: false
+      # Set CORS_ORIGINS to https://<your-vercel-app>.vercel.app in the dashboard.
       - key: CORS_ORIGINS
         sync: false
       - key: TRYON_RESEARCH_ENABLED

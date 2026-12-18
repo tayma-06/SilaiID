@@ -12,9 +12,16 @@ The upload screen shows the original image, provider status, explicit Analyze ac
 
 ## Live hosted AI
 
-Set `VISION_PROVIDER=hosted` on the backend and provide `GEMINI_API_KEY` privately. The app uses Gemini's OpenAI-compatible `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` endpoint with `gemini-3.5-flash-lite` by default; `VISION_REMOTE_MODEL` can override the model. `VISION_API_KEY` is accepted as a Gemini alias and `OPENAI_API_KEY` selects `gpt-4o-mini` on `https://api.openai.com/v1/chat/completions`. Keep the key server-side only; `/api/v1/vision/status` exposes the destination but never the key.
+Set `VISION_PROVIDER=hosted` on the backend and provide one private key. `hosted` picks the first available key in this order (as checked on 13 December 2026):
 
-`VISION_PROVIDER=auto` selects the hosted provider when any hosted key exists and otherwise falls back to the loopback GPU server. In Render, the Blueprint sets `hosted` and asks for `GEMINI_API_KEY` through `sync: false`. As before, the browser shows the exact destination and requires per-image `external_opt_in` plus matching `consent_destination`; no automatic image sharing. The hosted request timeout is 60 seconds; invalid output still fails into manual editing.
+1. `GROQ_API_KEY` — `https://api.groq.com/openai/v1/chat/completions` with `qwen/qwen3.8-27b`. Groq's [vision guide](https://console.groq.com/docs/vision) confirms text + image input, base64 data URLs and JSON mode; this is the fast default when a Groq key exists.
+2. `XAI_API_KEY` or `GROK_API_KEY` — `https://api.grok.com/v1/responses` with `grok-4.7`. xAI's [image-understanding guide](https://docs.x.ai/docs/guides/image-understanding) uses the Responses API with `input_image` / `input_text`; `GROK_API_KEY` is treated as an alias.
+3. `GEMINI_API_KEY` or `VISION_API_KEY` — `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` with `gemini-3.5-flash-lite`. Render also sets `VISION_REMOTE_MODEL=gemini-3.5-flash-lite` for this documented deployment.
+4. `OPENAI_API_KEY` — `https://api.openai.com/v1/chat/completions` with `gpt-4o-mini`.
+
+Set `VISION_PROVIDER` to `groq`, `grok`/`xai`, `gemini`, or `openai` to force one. `VISION_REMOTE_MODEL` is applied only when the selected vendor is Gemini, so Render's `gemini-3.5-flash-lite` value cannot pair a Gemini model ID with a Groq/xAI/OpenAI endpoint. Keys stay server-side only; `/api/v1/vision/status` exposes `vendor`, model and destination but never the key.
+
+`VISION_PROVIDER=auto` selects the hosted provider when any hosted key exists and otherwise falls back to the loopback GPU server. In Render, the Blueprint sets `hosted` and asks for provider keys through `sync: false`. As before, the browser shows the exact destination and requires per-image `external_opt_in` plus matching `consent_destination`; no automatic image sharing. The hosted request timeout is 60 seconds; invalid output still fails into manual editing.
 
 ## Working local setup — Windows PowerShell
 

@@ -1,6 +1,6 @@
 # AppLink release configuration — 2026-12-13
 
-This is the current configuration reference for the local release candidate. Deploying the backend installs all route handlers; it does not authorize or activate any telecom service. Nothing has been pushed, deployed or live-tested by this audit. See [the service audit](APPLINK_RELEASE_AUDIT.md) for scope and verification.
+This is the current configuration reference for the release candidate. Deploying the backend installs all route handlers; it does not authorize or activate any telecom service. Code has been pushed, but no live SMS/subscription transaction has been verified. See [the service audit](APPLINK_RELEASE_AUDIT.md) for scope and verification.
 
 ## Complete Render environment
 
@@ -13,8 +13,11 @@ The root render.yaml prepares the entire Docker backend, PostgreSQL and durable 
 | VISION_PROVIDER | hosted | Complete API deployed; hosted AI is selected on this host |
 | TRYON_RESEARCH_ENABLED | false | Research GPU worker remains unavailable |
 | PYTHONUNBUFFERED | 1 | Logs |
-| GEMINI_API_KEY | blank until provisioned | Private hosted AI key; never returned to the browser |
-| VISION_REMOTE_MODEL | gemini-3.5-flash-lite | Fast multimodal model used by the hosted provider |
+| GROQ_API_KEY | blank until provisioned | First hosted AI key choice; fast `qwen/qwen3.8-27b` vision, private |
+| XAI_API_KEY / GROK_API_KEY | blank until provisioned | Second hosted AI choice; `grok-4.7` via Responses API, private |
+| GEMINI_API_KEY / VISION_API_KEY | blank until provisioned | Third hosted AI choice; `gemini-3.5-flash-lite`, private |
+| OPENAI_API_KEY | blank until provisioned | Fourth hosted AI choice; `gpt-4o-mini`, private |
+| VISION_REMOTE_MODEL | gemini-3.5-flash-lite | Applied only when the Gemini hosted provider is selected; ignored for Groq/xAI/OpenAI |
 | CORS_ORIGINS | blank until Vercel URL confirmed | Comma-separated browser origins allowed to call the API directly |
 | PORT | Render-provided | Do not override; Docker defaults to 8000 locally |
 | APPLINK_BASE_URL | https://api.applink.com.bd | Server-only gateway destination |
@@ -41,7 +44,7 @@ Render asks for sync:false fields when applying a Blueprint. Blank/unset credent
 
 Legacy APPLINK_APPLICATION_ID and APPLINK_SOURCE_ADDRESS are accepted only when the current names are unset. Remove conflicting legacy values after reviewing the existing service. No APPLINK value belongs in NEXT_PUBLIC_* or frontend environment variables.
 
-VISION_REMOTE_URL, VISION_REMOTE_TOKEN and the local GPU settings are intentionally **unset**: VISION_LOCAL_URL, VISION_LOCAL_MODEL, VISION_MODEL_DIR, VISION_DEVICE, VISION_QUANTIZATION. Hosted AI uses the documented Gemini endpoint by default and still requires the existing per-image sharing consent. Setting `VISION_PROVIDER=manual` disables AI while keeping the rest of the backend usable.
+VISION_REMOTE_URL, VISION_REMOTE_TOKEN and the local GPU settings are intentionally **unset**: VISION_LOCAL_URL, VISION_LOCAL_MODEL, VISION_MODEL_DIR, VISION_DEVICE, VISION_QUANTIZATION. Hosted AI picks the first available key in Groq → xAI/Grok → Gemini → OpenAI order and still requires the existing per-image sharing consent. The Blueprint's `VISION_REMOTE_MODEL=gemini-3.5-flash-lite` is applied only when Gemini is selected. Setting `VISION_PROVIDER=manual` disables AI while keeping the rest of the backend usable.
 
 ## Render service settings
 

@@ -40,7 +40,7 @@ The lifecycle client covers the whole operator subscription flow: `/subscription
 
 ## Deployment and known limits
 
-Use a single worker/instance. Startup recovery turns interrupted send/charge claims into unknown rather than retrying. PostgreSQL persists records; uploaded images require the proposed persistent Render disk. The full route set is deployable with hosted vision when `GEMINI_API_KEY` is configured (or with manual vision) and all telecom flags off. Research GPU features need separate infrastructure.
+Use a single worker/instance. Startup recovery turns interrupted send/charge claims into unknown rather than retrying. PostgreSQL persists records; uploaded images require the proposed persistent Render disk. The full route set is deployable with hosted vision when a `GROQ_API_KEY`, `XAI_API_KEY`/`GROK_API_KEY`, `GEMINI_API_KEY` or `OPENAI_API_KEY` is configured (or with manual vision) and all telecom flags off. Research GPU features need separate infrastructure.
 
 Callbacks require verified ingress; there is no invented HMAC contract. Token-based callbacks need both the configured shared token and the source-IP allowlist. The subscription webhook uses body credentials and the configured optional IP restriction. App access logging is disabled; hosting-level query-string redaction still needs confirmation. Delivery or payment callbacks may reconcile prior operations while outbound flags are off.
 

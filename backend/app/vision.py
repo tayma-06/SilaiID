@@ -13,10 +13,20 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 MODEL_ID = 'Qwen/Qwen2.5-VL-3B-Instruct'
+HOSTED_GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
+HOSTED_GROQ_MODEL = 'qwen/qwen3.8-27b'
+HOSTED_XAI_URL = 'https://api.grok.com/v1/responses'
+HOSTED_XAI_MODEL = 'grok-4.7'
 HOSTED_GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
 HOSTED_OPENAI_URL = 'https://api.openai.com/v1/chat/completions'
 HOSTED_GEMINI_MODEL = 'gemini-3.5-flash-lite'
 HOSTED_OPENAI_MODEL = 'gpt-4o-mini'
+HOSTED_VENDORS = {
+    'groq': (HOSTED_GROQ_URL, HOSTED_GROQ_MODEL, ('GROQ_API_KEY',)),
+    'xai': (HOSTED_XAI_URL, HOSTED_XAI_MODEL, ('XAI_API_KEY', 'GROK_API_KEY')),
+    'gemini': (HOSTED_GEMINI_URL, HOSTED_GEMINI_MODEL, ('GEMINI_API_KEY', 'VISION_API_KEY')),
+    'openai': (HOSTED_OPENAI_URL, HOSTED_OPENAI_MODEL, ('OPENAI_API_KEY',)),
+}
 DEFAULT_MODEL_DIR = Path(__file__).resolve().parents[1] / 'models' / 'qwen2.5-vl-3b'
 Unknown = Literal['unknown', 'not_visible']
 
@@ -75,6 +85,7 @@ class ProviderStatus(BaseModel):
     external: bool
     destination: str | None = None
     reason: str | None = None
+    vendor: str | None = None
 
 class VisionProvider(Protocol):
     def status(self) -> ProviderStatus: ...
@@ -180,10 +191,7 @@ class RemoteQwenVisionProvider:
         self._trace.value = {}
         if not self.status().available:
             raise VisionUnavailable(self.status().reason)
-        encoded = base64.b64encode(image.read_bytes()).decode('ascii')
-        payload = {'model':self.model, 'temperature':0, 'max_tokens':768, 'messages':[{'role':'user','content':[
-            {'type':'text','text':PROMPT}, {'type':'image_url','image_url':{'url':'data:image/jpeg;base64,'+encoded}}]}]}
-        self.prepare_payload(payload)
+        payload = self.build_payload(image)
         headers = {'Authorization':'Bearer '+self.token} if self.token else {}
         # Never inherit proxy credentials or follow a redirect with a private image.
         started = time.monotonic()
@@ -192,7 +200,7 @@ class RemoteQwenVisionProvider:
             response.raise_for_status()
             try:
                 body = response.json()
-                content = body['choices'][0]['message']['content']
+                content = self.response_content(body)
                 if not isinstance(content, str): raise ValueError()
             except (KeyError, IndexError, TypeError, ValueError) as exc:
                 raise VisionInvalidOutput('The remote server returned an unsupported response.') from exc
@@ -201,6 +209,16 @@ class RemoteQwenVisionProvider:
                                 device='loopback GPU server (device selected in launch script)' if isinstance(self,LocalLlamaVisionProvider) else 'configured remote server')
         return parse_attributes(content)
 
+    def build_payload(self, image):
+        encoded = base64.b64encode(image.read_bytes()).decode('ascii')
+        payload = {'model':self.model, 'temperature':0, 'max_tokens':768, 'messages':[{'role':'user','content':[
+            {'type':'text','text':PROMPT}, {'type':'image_url','image_url':{'url':'data:image/jpeg;base64,'+encoded}}]}]}
+        self.prepare_payload(payload)
+        return payload
+
+    def response_content(self, body):
+        return body['choices'][0]['message']['content']
+
     def prepare_payload(self, payload):
         pass
 
@@ -208,35 +226,51 @@ class RemoteQwenVisionProvider:
         return getattr(self._trace, 'value', {})
 
 class HostedVisionProvider(RemoteQwenVisionProvider):
-    def __init__(self, transport=None):
+    def __init__(self, transport=None, vendor=None):
         super().__init__(transport)
-        gemini = os.getenv('GEMINI_API_KEY') or os.getenv('VISION_API_KEY') or ''
-        openai = os.getenv('OPENAI_API_KEY') or ''
-        configured_token = os.getenv('VISION_REMOTE_TOKEN') or ''
-        if gemini:
-            self.token = configured_token or gemini
-            self.url = os.getenv('VISION_REMOTE_URL') or HOSTED_GEMINI_URL
-            self.model = os.getenv('VISION_REMOTE_MODEL') or HOSTED_GEMINI_MODEL
-        elif openai:
-            self.token = configured_token or openai
-            self.url = os.getenv('VISION_REMOTE_URL') or HOSTED_OPENAI_URL
-            self.model = os.getenv('VISION_REMOTE_MODEL') or HOSTED_OPENAI_MODEL
-        else:
-            self.token = configured_token
-            self.url = os.getenv('VISION_REMOTE_URL') or HOSTED_GEMINI_URL
-            self.model = os.getenv('VISION_REMOTE_MODEL') or HOSTED_GEMINI_MODEL
+        if vendor and vendor not in HOSTED_VENDORS:
+            raise ValueError('Unsupported hosted vision provider.')
+        self.vendor = vendor or next((name for name, (_, _, keys) in HOSTED_VENDORS.items()
+                                      if any(os.getenv(key, '') for key in keys)), 'groq')
+        url, model, keys = HOSTED_VENDORS[self.vendor]
+        override = os.getenv('VISION_REMOTE_MODEL') or model
+        self.token = os.getenv('VISION_REMOTE_TOKEN') or next((os.getenv(key, '') for key in keys if os.getenv(key, '')), '')
+        self.url = os.getenv('VISION_REMOTE_URL') or url
+        self.model = override if self.vendor == 'gemini' else model
         self.timeout_seconds = 60
 
     def status(self):
         base = super().status()
         reason = base.reason
         if not self.token:
-            reason = 'Add GEMINI_API_KEY (or VISION_API_KEY / OPENAI_API_KEY) to enable hosted AI analysis.'
+            keys = ' / '.join(HOSTED_VENDORS[self.vendor][2])
+            reason = f'Add {keys} to enable hosted AI analysis.'
         return ProviderStatus(provider='hosted', model=self.model, available=bool(reason is None and self.token),
-                              external=True, destination=base.destination, reason=reason)
+                              external=True, destination=base.destination, reason=reason, vendor=self.vendor)
+
+    def build_payload(self, image):
+        if self.vendor == 'xai':
+            encoded = base64.b64encode(image.read_bytes()).decode('ascii')
+            return {'model':self.model, 'max_output_tokens':768, 'input':[{'role':'user','content':[
+                {'type':'input_image','image_url':'data:image/jpeg;base64,'+encoded,'detail':'high'},
+                {'type':'input_text','text':PROMPT}]}]}
+        return super().build_payload(image)
+
+    def response_content(self, body):
+        if self.vendor == 'xai':
+            for item in body.get('output') or []:
+                for part in item.get('content') or []:
+                    if part.get('type') == 'output_text' and isinstance(part.get('text'), str):
+                        return part['text']
+            raise ValueError()
+        return super().response_content(body)
 
     def prepare_payload(self, payload):
-        if 'generativelanguage.googleapis.com' in self.url:
+        if self.vendor == 'groq':
+            payload.pop('max_tokens', None)
+            payload['max_completion_tokens'] = 768
+            payload['response_format'] = {'type': 'json_object'}
+        elif self.vendor == 'gemini':
             payload['reasoning_effort'] = 'low'
 
 class LocalLlamaVisionProvider(RemoteQwenVisionProvider):
@@ -285,12 +319,17 @@ _provider_key = None
 def get_vision_provider() -> VisionProvider:
     global _provider, _provider_key
     watched = ['VISION_PROVIDER','VISION_MODEL_DIR','VISION_DEVICE','VISION_QUANTIZATION','VISION_REMOTE_URL',
-               'VISION_REMOTE_TOKEN','VISION_REMOTE_MODEL','VISION_LOCAL_URL','GEMINI_API_KEY','VISION_API_KEY','OPENAI_API_KEY']
+               'VISION_REMOTE_TOKEN','VISION_REMOTE_MODEL','VISION_LOCAL_URL','GROQ_API_KEY','XAI_API_KEY','GROK_API_KEY',
+               'GEMINI_API_KEY','VISION_API_KEY','OPENAI_API_KEY']
     key = tuple(os.getenv(k, '') for k in watched)
     if _provider is None or key != _provider_key:
         mode = (os.getenv('VISION_PROVIDER') or 'auto').strip().lower()
-        hosted_key = any(os.getenv(k, '') for k in ['GEMINI_API_KEY','VISION_API_KEY','OPENAI_API_KEY','VISION_REMOTE_TOKEN'])
-        if mode in ('hosted','remote'): _provider = HostedVisionProvider() if mode == 'hosted' else RemoteQwenVisionProvider()
+        hosted_key = any(os.getenv(k, '') for keys in HOSTED_VENDORS.values() for k in keys[2])
+        hosted_key = hosted_key or bool(os.getenv('VISION_REMOTE_TOKEN', ''))
+        if mode == 'remote': _provider = RemoteQwenVisionProvider()
+        elif mode in ('hosted','groq','xai','grok','gemini','openai'):
+            vendor = {'grok':'xai'}.get(mode, None if mode == 'hosted' else mode)
+            _provider = HostedVisionProvider(vendor=vendor)
         elif mode == 'local': _provider = LocalQwenVisionProvider()
         elif mode == 'local-server': _provider = LocalLlamaVisionProvider()
         elif mode == 'manual': _provider = ManualVisionProvider()

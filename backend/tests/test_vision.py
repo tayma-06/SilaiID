@@ -175,6 +175,68 @@ def test_hosted_ai_is_enabled_by_key_and_keeps_consent_boundary(monkeypatch,tmp_
     monkeypatch.delenv('GEMINI_API_KEY')
     assert not get_vision_provider().status().available
 
+def test_groq_vision_uses_verified_multimodal_model(monkeypatch,tmp_path):
+    monkeypatch.setenv('VISION_PROVIDER','groq')
+    monkeypatch.setenv('GROQ_API_KEY','groq-test-key-not-a-real-secret')
+    for key in ['XAI_API_KEY','GROK_API_KEY','GEMINI_API_KEY','VISION_API_KEY','OPENAI_API_KEY',
+                'VISION_REMOTE_URL','VISION_REMOTE_MODEL','VISION_REMOTE_TOKEN']:
+        monkeypatch.delenv(key,raising=False)
+    info=get_vision_provider().status()
+    assert info.provider=='hosted' and info.available and info.external
+    assert info.vendor=='groq' and info.model=='qwen/qwen3.8-27b'
+    assert info.destination=='https://api.groq.com'
+    assert 'groq-test-key-not-a-real-secret' not in str(info)
+    image=tmp_path/'image.jpg';image.write_bytes(b'groq-image-bytes')
+    seen=[]
+    def handler(request):
+        seen.append(request.headers.get('authorization'))
+        assert str(request.url)=='https://api.groq.com/openai/v1/chat/completions'
+        body=json.loads(request.content)
+        assert body['model']=='qwen/qwen3.8-27b'
+        assert 'max_tokens' not in body and body['max_completion_tokens']==768
+        assert body['response_format']=={'type':'json_object'}
+        assert body['messages'][0]['content'][1]['image_url']['url'].endswith('Z3JvcS1pbWFnZS1ieXRlcw==')
+        return httpx.Response(200,json={'choices':[{'message':{'content':json.dumps(ATTRIBUTES)}}]})
+    provider=get_vision_provider()
+    provider.transport=httpx.MockTransport(handler)
+    assert provider.analyze(image).neckline=='round'
+    assert seen==['Bearer groq-test-key-not-a-real-secret']
+    monkeypatch.setenv('GEMINI_API_KEY','test-key-not-a-real-secret')
+    monkeypatch.setenv('VISION_PROVIDER','hosted')
+    assert get_vision_provider().status().vendor=='groq'
+    monkeypatch.setenv('VISION_REMOTE_MODEL','gemini-3.5-flash-lite')
+    assert get_vision_provider().status().model=='qwen/qwen3.8-27b'
+    monkeypatch.setenv('VISION_PROVIDER','gemini')
+    assert get_vision_provider().status().model=='gemini-3.5-flash-lite'
+
+def test_grok_vision_uses_responses_api_with_image(monkeypatch,tmp_path):
+    monkeypatch.setenv('VISION_PROVIDER','grok')
+    monkeypatch.setenv('GROK_API_KEY','grok-test-key-not-a-real-secret')
+    for key in ['GROQ_API_KEY','XAI_API_KEY','GEMINI_API_KEY','VISION_API_KEY','OPENAI_API_KEY',
+                'VISION_REMOTE_URL','VISION_REMOTE_MODEL','VISION_REMOTE_TOKEN']:
+        monkeypatch.delenv(key,raising=False)
+    info=get_vision_provider().status()
+    assert info.provider=='hosted' and info.available and info.external
+    assert info.vendor=='xai' and info.model=='grok-4.7'
+    assert info.destination=='https://api.grok.com'
+    assert 'grok-test-key-not-a-real-secret' not in str(info)
+    image=tmp_path/'image.jpg';image.write_bytes(b'grok-image-bytes')
+    seen=[]
+    def handler(request):
+        seen.append(request.headers.get('authorization'))
+        assert str(request.url)=='https://api.grok.com/v1/responses'
+        body=json.loads(request.content)
+        assert body['model']=='grok-4.7' and body['max_output_tokens']==768
+        assert body['input'][0]['content'][0]['type']=='input_image'
+        assert body['input'][0]['content'][0]['detail']=='high'
+        assert body['input'][0]['content'][1]['type']=='input_text'
+        assert body['input'][0]['content'][0]['image_url'].endswith('Z3Jvay1pbWFnZS1ieXRlcw==')
+        return httpx.Response(200,json={'output':[{'content':[{'type':'output_text','text':json.dumps(ATTRIBUTES)}]}]})
+    provider=get_vision_provider()
+    provider.transport=httpx.MockTransport(handler)
+    assert provider.analyze(image).neckline=='round'
+    assert seen==['Bearer grok-test-key-not-a-real-secret']
+
 def test_queue_capacity_is_bounded(context):
     from app.vision_api import slots
     client,h,image_id,_=context;app.dependency_overrides[get_vision_provider]=lambda:TestProvider()
