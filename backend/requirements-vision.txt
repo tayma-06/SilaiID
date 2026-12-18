@@ -1,4 +1,4 @@
-# Optional local inference; install CUDA-enabled torch/torchvision FIRST (docs/GARMENT_AI.md).
+# Optional local inference; install CUDA-enabled torch/torchvision FIRST (docs/ai/GARMENT_AI.md).
 transformers>=4.57.1,<5
 accelerate>=1.6,<2
 bitsandbytes>=0.48,<1

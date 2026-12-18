@@ -1,6 +1,6 @@
 # AppLink integration: architecture and verification
 
-Current release audit: **2026-12-13**. See [service-by-service evidence](APPLINK_RELEASE_AUDIT.md) and [the complete environment/portal reference](APPLINK_ENV_TEMPLATE.md). No live AppLink transaction, deployment, or portal change was performed during this audit.
+Audit snapshot: **2026-12-13**. See [service-by-service evidence](APPLINK_RELEASE_AUDIT.md) and [the complete environment/portal reference](APPLINK_ENV_TEMPLATE.md). The backend and frontend are now deployed, but no live AppLink delivery or billing transaction is claimed; the audit's deployment statements describe its own date.
 
 ## SMS
 

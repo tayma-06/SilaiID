@@ -4,6 +4,7 @@ node_modules/
 .venv-tryon/
 __pycache__/
 .pytest_cache/
+# Local secrets, including .env.applink.local
 .env
 .env.*
 !.env.example

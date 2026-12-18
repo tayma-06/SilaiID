@@ -15,11 +15,11 @@ No commit or push was made. The working tree contains preserved tracked modifica
 
 ## 1. Original DressUP / silaiD ideation and product promise — PARTIALLY IMPLEMENTED
 
-The source concept is a Bangladesh-first fashion/tailoring workspace: upload inspiration, recognize visible details, customize, apply SilaiID measurements, visualize, explore color/beauty, save a look and send approved tailoring instructions. Product promise: **See it. Style it. Make it yours.** No separate `DressUP` application tree was found; the current source of record is `docs/FULL_PRODUCT_ROADMAP.md`, `docs/PRODUCT_BLUEPRINT.md`, `docs/UX_SPECIFICATION.md` and `docs/PRODUCT_SCOPE.md`. The tailoring MVP, recognition and several studios exist; the full connected product does not.
+The source concept is a Bangladesh-first fashion/tailoring workspace: upload inspiration, recognize visible details, customize, apply SilaiID measurements, visualize, explore color/beauty, save a look and send approved tailoring instructions. Product promise: **See it. Style it. Make it yours.** No separate `DressUP` application tree was found; the current source of record is `docs/product/FULL_PRODUCT_ROADMAP.md`, `docs/product/PRODUCT_BLUEPRINT.md`, `docs/product/UX_SPECIFICATION.md` and `docs/product/PRODUCT_SCOPE.md`. The tailoring MVP, recognition and several studios exist; the full connected product does not.
 
 ## 2. Locked scope, authority and release sequence — PARTIALLY IMPLEMENTED
 
-`docs/PRODUCT_SCOPE.md:3` is the authoritative boundary. Fifteen modules remain required. Release A established measurements, recognition, editor, avatar and PDFs; Release B has loopback try-on, B1/B2 studios and B4 boards, but no Android/Expo; Release C remains planned. Statuses may change with evidence, not by documentation language.
+`docs/product/PRODUCT_SCOPE.md:3` is the authoritative boundary. Fifteen modules remain required. Release A established measurements, recognition, editor, avatar and PDFs; Release B has loopback try-on, B1/B2 studios and B4 boards, but no Android/Expo; Release C remains planned. Statuses may change with evidence, not by documentation language.
 
 ## 3. Repository snapshot and preservation — IMPLEMENTED AND TESTED
 
@@ -27,7 +27,7 @@ Branch is `main`; `origin` is `https://github.com/tayma-06/SilaiID.git` and loca
 
 ## 4. Runtime architecture and local runbook — IMPLEMENTED AND TESTED
 
-Next.js `16.4.6` serves one route `/` at `http://127.0.0.1:3000`; FastAPI serves `/api/v1` at `http://127.0.0.1:8000`; `frontend/next.config.ts` proxies `/api/:path*`. `README.md`, `docs/B3_TRYON.md` and `docs/B4_COMPLETE_MY_LOOK.md` give loopback commands. Optional PostgreSQL is in `compose.yaml`; local SQLite is the zero-configuration default. No public deployment is claimed.
+Next.js `16.4.6` serves one route `/` at `http://127.0.0.1:3000`; FastAPI serves `/api/v1` at `http://127.0.0.1:8000`; `frontend/next.config.ts` proxies `/api/:path*`. `README.md`, `docs/ai/B3_TRYON.md` and `docs/ai/B4_COMPLETE_MY_LOOK.md` give loopback commands. Optional PostgreSQL is in `compose.yaml`; local SQLite is the zero-configuration default. No public deployment is claimed.
 
 ## 5. Persistence, migrations and media roots — PARTIALLY IMPLEMENTED
 
@@ -51,7 +51,7 @@ The main store is `record(id,owner,kind,payload)` in `backend/app/main.py`, with
 
 ## 10. AI garment recognition — PARTIALLY IMPLEMENTED
 
-`backend/app/vision.py` defines the provider protocol and strict `GarmentAttributes`; `backend/app/vision_api.py` exposes `GET /vision/status`, `POST /inspirations/{id}/analyze`, `GET /vision/jobs/{id}`, latest analysis and approval routes. Real local Qwen2.5-VL-3B GGUF Q4_K_M with Q8 projector via llama.cpp b12719/Vulkan1 is recorded in `docs/REAL_INFERENCE_REPORT.md`. Ten-image exact-match accuracy is limited and labels were not independently adjudicated.
+`backend/app/vision.py` defines the provider protocol and strict `GarmentAttributes`; `backend/app/vision_api.py` exposes `GET /vision/status`, `POST /inspirations/{id}/analyze`, `GET /vision/jobs/{id}`, latest analysis and approval routes. Real local Qwen2.5-VL-3B GGUF Q4_K_M with Q8 projector via llama.cpp b12719/Vulkan1 is recorded in `docs/ai/REAL_INFERENCE_REPORT.md`. Ten-image exact-match accuracy is limited and labels were not independently adjudicated.
 
 ## 11. Garment review and user correction — IMPLEMENTED AND TESTED
 
@@ -63,7 +63,7 @@ The React review surface distinguishes recognized, uncertain, unknown, not-visib
 
 ## 13. Tailoring specification and PDF — IMPLEMENTED AND TESTED
 
-`GET /api/v1/designs/{id}/brief.pdf?version=` renders a versioned two-page ReportLab specification from confirmed records. Body measurements and preferred finished garment dimensions are separate; unsupported construction text remains visible. `docs/RELEASE_A_VERIFICATION.md` records historical verification. Bangla shaping/full Unicode and production font pipeline remain unverified.
+`GET /api/v1/designs/{id}/brief.pdf?version=` renders a versioned two-page ReportLab specification from confirmed records. Body measurements and preferred finished garment dimensions are separate; unsupported construction text remains visible. `docs/archive/RELEASE_A_VERIFICATION.md` records historical verification. Bangla shaping/full Unicode and production font pipeline remain unverified.
 
 ## 14. Fit feedback and history — IMPLEMENTED AND TESTED
 
@@ -79,11 +79,11 @@ The React review surface distinguishes recognized, uncertain, unknown, not-visib
 
 ## 17. B3 real virtual try-on — EXPERIMENTAL / LOCAL RESEARCH ONLY
 
-`backend/app/tryon_api.py`, `backend/app/local_gpu.py` and `experiments/tryon/` implement an owner-scoped, hash-bound, loopback-gated local FASHN VTON v1.5 workflow with consent, progress, compare, save, download, cancel and delete. One real CUDA run is recorded in `docs/B3_TRYON.md` with measured timing/memory and visible artifacts. The FASHN human parser inherits non-commercial research/evaluation terms, customized garment pixels are unavailable, and one pair is not a quality evaluation.
+`backend/app/tryon_api.py`, `backend/app/local_gpu.py` and `experiments/tryon/` implement an owner-scoped, hash-bound, loopback-gated local FASHN VTON v1.5 workflow with consent, progress, compare, save, download, cancel and delete. One real CUDA run is recorded in `docs/ai/B3_TRYON.md` with measured timing/memory and visible artifacts. The FASHN human parser inherits non-commercial research/evaluation terms, customized garment pixels are unavailable, and one pair is not a quality evaluation.
 
 ## 18. B4 Complete My Look — PARTIALLY IMPLEMENTED
 
-`backend/app/complete_look_api.py` and `frontend/app/components/CompleteMyLook.tsx` implement private owner-scoped styling boards over saved design snapshots, B1 looks, B2 palettes, genuine B3 results and accessory color/family ideas. APIs are `/complete-looks/options`, CRUD, duplicate and private media roles. Automated browser acceptance passed with no new inference; evidence is in `docs/B4_COMPLETE_MY_LOOK.md` and `tmp/b4-qa/`. No anchored accessory renderer or generated full-body beauty composite exists.
+`backend/app/complete_look_api.py` and `frontend/app/components/CompleteMyLook.tsx` implement private owner-scoped styling boards over saved design snapshots, B1 looks, B2 palettes, genuine B3 results and accessory color/family ideas. APIs are `/complete-looks/options`, CRUD, duplicate and private media roles. Automated browser acceptance passed with no new inference; evidence is in `docs/ai/B4_COMPLETE_MY_LOOK.md` and `tmp/b4-qa/`. No anchored accessory renderer or generated full-body beauty composite exists.
 
 ## 19. Foundation shade exploration — PLANNED
 
@@ -111,7 +111,7 @@ No sourced catalogue, retailer feed, provenance, price/stock freshness, affiliat
 
 ## 25. AppLink SMS and approved OTP — BLOCKED BY EXTERNAL APPROVAL
 
-`backend/app/applink.py` and `backend/app/tailoring_api.py` implement consented request creation, exact preview approval, guarded single-send claims, provider result validation, protected callbacks, optional inbound replies and disabled OTP. `docs/APPLINK_INTEGRATION.md` records that no application provisioning, credentials, egress IP allowlisting, sender, recipient approval, tariff/charged-party confirmation, callback ingress, live transaction or handset receipt exists. Mocked SMS is not live evidence; OTP activates a subscription and stays disabled.
+`backend/app/applink.py` and `backend/app/tailoring_api.py` implement consented request creation, exact preview approval, guarded single-send claims, provider result validation, protected callbacks, optional inbound replies and disabled OTP. `docs/applink/APPLINK_INTEGRATION.md` records that no application provisioning, credentials, egress IP allowlisting, sender, recipient approval, tariff/charged-party confirmation, callback ingress, live transaction or handset receipt exists. Mocked SMS is not live evidence; OTP activates a subscription and stays disabled.
 
 ## 26. Website UX and responsive screen coverage — PARTIALLY IMPLEMENTED
 
@@ -119,4 +119,4 @@ Actual navigation includes `My workspace`, `Design Studio`, `Beauty Studio`, `Pe
 
 ## 27. Expo mobile, AppQuest and production hardening — PLANNED
 
-No Expo, React Native, Android, iOS or native build tree exists; `frontend/package.json` has no mobile scripts. Intended tabs are `Home | Design | Beauty | You`. AppQuest evidence in `docs/APPQUEST_READINESS.md` shows mocked SMS only, no live API transaction, no proposal PDF found in the repository and no demo video found. Production hardening still requires migration rehearsal, rate limits/session protections, retention/export/deletion, private object storage, durable workers/observability, accessibility review, license clearance and explicit deployment approval.
+No Expo, React Native, Android, iOS or native build tree exists; `frontend/package.json` has no mobile scripts. Intended tabs are `Home | Design | Beauty | You`. AppQuest evidence in `docs/archive/APPQUEST_READINESS.md` shows mocked SMS only, no live API transaction, no proposal PDF found in the repository and no demo video found. Production hardening still requires migration rehearsal, rate limits/session protections, retention/export/deletion, private object storage, durable workers/observability, accessibility review, license clearance and explicit deployment approval.

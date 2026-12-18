@@ -36,11 +36,11 @@ The [API-app provisioning guide](https://dev.applink.com.bd/docs/provisioning) s
 
 The tutorial demonstrates multiple APIs together and contains subscription/charging defaults. Those are examples, not instructions to enable them. If non-subscription SMS cannot be selected, stop and ask support; do not work around it by activating OTP/subscriptions. Number masking, if required, also needs an adapter change: the current application validates E.164 phone addresses and must not be treated as supporting opaque masked subscriber IDs.
 
-If the portal already shows **Subscription API → Subscriber Notification**, register `https://silaiid-api.onrender.com/api/v1/applink/webhooks/subscription`. This only mirrors status/frequency changes AppLink reports; the backend never calls `/subscription/send`, so it does not activate, subscribe or charge anyone. This is separate from the outbound `/subscription/notify` reporter, which stays disabled by default. See [APPLINK_INTEGRATION.md](APPLINK_INTEGRATION.md).
+If the portal already shows **Subscription API → Subscriber Notification**, register `https://silaiid-api.onrender.com/api/v1/applink/webhooks/subscription`. The webhook only mirrors status/frequency changes AppLink reports. It does not itself call `/subscription/send`; activation and cancellation happen only through the separate consented lifecycle endpoints. The outbound `/subscription/notify` reporter is also separate. See [APPLINK_INTEGRATION.md](APPLINK_INTEGRATION.md).
 
 **Application name draft:** silaiD
 
-**Description draft:** silaiD helps customers create and approve a garment design and measurement card. With explicit customer consent, its backend sends a short tailoring-request reference and garment summary to a consenting tailor using Applink SMS. Delivery receipts update request status. If inbound SMS is provisioned, the tailor can accept or decline using the request reference. Private photographs, body measurements and personal notes are excluded from SMS. This prototype does not activate subscriptions or charge users through CaaS.
+**Description draft:** silaiD helps customers create and approve a garment design and measurement card. With explicit customer consent, its backend sends a short tailoring-request reference and garment summary to a consenting tailor using Applink SMS. Delivery receipts update request status. If inbound SMS is provisioned, the tailor can accept or decline using the request reference. Private photographs, body measurements and personal notes are excluded from SMS. This prototype does not charge users through CaaS; subscription activation/cancellation is available only through explicit consented lifecycle actions.
 
 ## Hosting scope and the existing GPU
 

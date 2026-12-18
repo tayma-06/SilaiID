@@ -52,7 +52,7 @@
     "Qwen local AI is not a hosted public demo backend; virtual try-on remains unverified"
   ],
   "live_transaction_steps": [
-    "Send the unsent Team Lead support email in docs/APPLINK_SETUP.md",
+    "Send the unsent Team Lead support email in docs/applink/APPLINK_SETUP.md",
     "Provision SMS-only app, sandbox/test access, approved sender, reports, small quota and optional inbound keyword",
     "Allowlist the real backend public egress IP and the exact consenting E.164 test phone",
     "Configure server-only credentials and callback token/IPs; keep frontend secrets absent",
@@ -68,9 +68,9 @@
   "preserved_work": {
     "uncommitted_codex_files": [
       ".gitignore",
-      "docs/FEATURE_MATRIX.md",
-      "docs/IMPLEMENTATION_ROADMAP.md",
-      "docs/PRODUCT_SCOPE.md",
+      "docs/product/FEATURE_MATRIX.md",
+      "docs/product/IMPLEMENTATION_ROADMAP.md",
+      "docs/product/PRODUCT_SCOPE.md",
       "experiments/"
     ],
     "qwen_runtime": "not modified or run in this pass",

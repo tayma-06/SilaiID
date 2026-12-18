@@ -18,29 +18,29 @@ The root render.yaml prepares the entire Docker backend, PostgreSQL and durable 
 | GEMINI_API_KEY / VISION_API_KEY | blank until provisioned | Third hosted AI choice; `gemini-3.5-flash-lite`, private |
 | OPENAI_API_KEY | blank until provisioned | Fourth hosted AI choice; `gpt-4o-mini`, private |
 | VISION_REMOTE_MODEL | gemini-3.5-flash-lite | Applied only when the Gemini hosted provider is selected; ignored for Groq/xAI/OpenAI |
-| CORS_ORIGINS | blank until Vercel URL confirmed | Comma-separated browser origins allowed to call the API directly |
+| CORS_ORIGINS | https://silaiid.vercel.app | Comma-separated browser origins allowed to call the API directly |
 | PORT | Render-provided | Do not override; Docker defaults to 8000 locally |
 | APPLINK_BASE_URL | https://api.applink.com.bd | Server-only gateway destination |
 | APPLINK_APP_ID | blank until provisioned | AppLink application ID; private Render setting |
 | APPLINK_PASSWORD | blank until provisioned | AppLink API password; private Render secret |
-| APPLINK_SENDER_ADDRESS | blank until approved | Approved sender alias or provisioned default |
+| APPLINK_SENDER_ADDRESS | SILAID | Configured alias; AppLink must approve it |
 | APPLINK_ALLOWED_RECIPIENTS | blank until approved | Exact consenting test numbers, comma-separated +8801… |
-| APPLINK_SMS_ENABLED | false | Outbound tailor and customer status SMS |
-| APPLINK_INBOUND_ENABLED | false | Tailor SMS actions |
-| APPLINK_INBOUND_KEYWORD | blank | Operator-assigned keyword, never an invented shortcode |
+| APPLINK_SMS_ENABLED | true | Outbound tailor and customer status SMS (credentials still required) |
+| APPLINK_INBOUND_ENABLED | true | Tailor SMS actions (provisioning still required) |
+| APPLINK_INBOUND_KEYWORD | silaiid | Operator-assigned keyword; never assume it is available |
 | APPLINK_SMS_UNICODE | false | Requires separate confirmation of encoding/support |
-| APPLINK_USSD_ENABLED | false | Tailor USSD receive/send |
-| APPLINK_CAAS_ENABLED | false | All CaaS network requests |
-| APPLINK_CAAS_BRIEF_ENABLED | false | Additional guard on preserved legacy brief payments; SMS never requires payment |
+| APPLINK_USSD_ENABLED | true | Tailor USSD receive/send (service code still required) |
+| APPLINK_CAAS_ENABLED | true | All CaaS network requests |
+| APPLINK_CAAS_BRIEF_ENABLED | true | Additional guard on preserved legacy brief payments; SMS never requires payment |
 | APPLINK_CAAS_PRICE_BDT | blank | No approved price; no default charge |
 | APPLINK_CAAS_ALLOWED_PAYERS | blank until approved | Exact consenting +8801… test payers |
 | APPLINK_CAAS_INSTRUMENT | Mobile Account | Confirm against provisioning |
-| APPLINK_SUBSCRIPTION_NOTIFY_ENABLED | false | Reporting observed subscription status; not activation |
+| APPLINK_SUBSCRIPTION_NOTIFY_ENABLED | true | Reporting observed subscription status; not activation |
 | APPLINK_CALLBACK_TOKEN | blank until provisioned | Generate a random secret of at least 32 characters privately |
 | APPLINK_CALLBACK_ALLOWED_IPS | blank until confirmed | AppLink callback source CIDRs, NOT Render egress |
-| APPLINK_TRUSTED_PROXY_HOPS | 1 | Proposed Render ingress topology; verify source-IP extraction before activation |
+| APPLINK_TRUSTED_PROXY_HOPS | 1 | Render ingress topology; verify source-IP extraction before activation |
 
-Render asks for sync:false fields when applying a Blueprint. Blank/unset credentials are safe with all flags false. Never substitute fake working credentials or sample phone numbers. Existing service secrets must be entered/reviewed in the dashboard; Blueprint changes do not prove existing environment values are off.
+Render asks for sync:false fields when applying a Blueprint. Enabled flags do not create credentials: blank/unset AppLink values keep services unconfigured and unable to send. Never substitute fake working credentials or sample phone numbers. Existing service secrets must be entered/reviewed in the dashboard; Blueprint changes do not prove existing environment values are set.
 
 Legacy APPLINK_APPLICATION_ID and APPLINK_SOURCE_ADDRESS are accepted only when the current names are unset. Remove conflicting legacy values after reviewing the existing service. No APPLINK value belongs in NEXT_PUBLIC_* or frontend environment variables.
 
@@ -48,7 +48,7 @@ VISION_REMOTE_URL, VISION_REMOTE_TOKEN and the local GPU settings are intentiona
 
 ## Render service settings
 
-- Repository: tayma-06/SilaiID; release branch/commit requires review before push.
+- Repository: tayma-06/SilaiID; production branch `main`. Review new commits before deploying.
 - Dockerfile: ./Dockerfile; build context: repository root; region: singapore.
 - Health check: /api/v1/health. PostgreSQL records persist all service state.
 - Docker starts Uvicorn on 0.0.0.0:$PORT, one worker, with --no-access-log and --no-proxy-headers. The application itself evaluates the configured forwarded hop for callback IP checks.
@@ -65,12 +65,12 @@ VISION_REMOTE_URL, VISION_REMOTE_TOKEN and the local GPU settings are intentiona
 | Install | npm ci |
 | Build | npm run setup:beauty-assets && npm run build |
 | Output directory | Framework default |
-| NEXT_PUBLIC_API_URL | https://silaiid-api.onrender.com **only if this is the actual Render service URL** |
-| API_URL | https://silaiid-api.onrender.com **only if this is the actual Render service URL** |
+| NEXT_PUBLIC_API_URL | https://silaiid-api.onrender.com |
+| API_URL | http://127.0.0.1:8000 |
 
-The browser calls `NEXT_PUBLIC_API_URL` directly, removing the Vercel serverless proxy hop; rebuild the frontend when it changes. `API_URL` is only the fallback for the local `/api/*` rewrite. Set the same hostname in the backend's `CORS_ORIGINS` along with the Vercel origin. Use a separate staging backend for preview deployments. Do not point test suites at production. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs).
+The browser calls `NEXT_PUBLIC_API_URL` directly, removing the Vercel serverless proxy hop; rebuild the frontend when it changes. `API_URL` is only the fallback for the local `/api/*` rewrite. The backend's `CORS_ORIGINS` must include the Vercel origin. Use a separate staging backend for preview deployments. Do not point test suites at production. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs).
 
-The service name suggests https://silaiid-api.onrender.com, but this audit has not authenticated to Render to confirm the actual hostname. All URLs below are ready to use only after replacing that host if necessary.
+The Render hostname is confirmed as https://silaiid-api.onrender.com. The Vercel production origin is https://silaiid.vercel.app.
 
 ## Final AppLink portal values
 
@@ -119,8 +119,8 @@ Subscription: local preference controls never activate or bill anything by thems
 
 Reviewed official references: [SMS](https://dev.applink.com.bd/docs/sms), [USSD](https://dev.applink.com.bd/docs/ussd), [CaaS](https://dev.applink.com.bd/docs/caas), [Subscription](https://dev.applink.com.bd/docs/subscription).
 
-Local tests use mock transports and real local database/UI paths. They do not establish live delivery, valid credentials, actual tariffs, USSD routing, callback source ranges, masked-number behavior, or settlement semantics. AppLink must confirm the delivery-report correlation ID, CaaS status/error semantics, Unicode support, proxy topology and session limits before activation. Keep all service flags false until provisioning and explicit transaction authorization exist.
+Local tests use mock transports and real local database/UI paths. They do not establish live delivery, valid credentials, actual tariffs, USSD routing, callback source ranges, masked-number behavior, or settlement semantics. AppLink must confirm the delivery-report correlation ID, CaaS status/error semantics, Unicode support, proxy topology and session limits before activation. Keep a service disabled until its provisioning and an explicit transaction authorization exist.
 
 ## Approval boundary
 
-Review the local merge, code, verification report, actual Render/Vercel targets and paid storage proposal. Only after approval: push the reviewed local release commit without force, deploy the whole backend with flags off, run non-transaction health checks, then deploy the frontend. Service activation and any live transaction require a separate explicit approval. No push or deployment is authorized by this document.
+The code is deployed to Render and Vercel. Enabling a telecom service or executing any live SMS, USSD, CaaS or subscription transaction still requires separate explicit approval. This document does not authorize a live transaction.

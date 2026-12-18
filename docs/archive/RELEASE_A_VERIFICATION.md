@@ -28,7 +28,7 @@ One existing Starlette/httpx deprecation warning remains; no test failures. The 
 
 The real frontend/API test registered a local test account, saved measurements and avatar settings, uploaded permitted evaluation image 08, ran the unchanged local Qwen provider, corrected its neckline to Square, saved construction/finished dimensions, verified navigation and full React remount recovery of an unsaved edit, confirmed a version, retrieved the real PDF, and created an unsent tailoring request. Genuine Qwen output: kurti, straight silhouette, round neckline, three-quarter sleeves, red; uncertain fields were retained for user review. Design snapshot retained body bust 90 cm and requested finished bust 98 cm separately. Request remained `awaiting_approval`, with no provider message ID.
 
-Actual local FASHN inference also succeeded; see [research evidence and limitations](../experiments/tryon/README.md). Visual artifacts and noncommercial parser licensing keep it outside Design Studio. Existing Qwen commercial-use licensing and limited evaluation accuracy remain open issues.
+Actual local FASHN inference also succeeded; see [research evidence and limitations](../../experiments/tryon/README.md). Visual artifacts and noncommercial parser licensing keep it outside Design Studio. Existing Qwen commercial-use licensing and limited evaluation accuracy remain open issues.
 
 ## Run locally
 
@@ -73,6 +73,6 @@ Normal `npm test` skips only the opt-in real-model workflow. A fresh backend tes
 4. Customize supported visual controls. Open Construction & finished dimensions and record known construction decisions. Leave unknowns blank.
 5. Save draft. Navigate away/back or reload within the same tab; verify the draft remains. Review, choose the measurement version and confirm.
 6. Preview confirmed PDF or download the tailoring card. Check original reference, confirmed choices, separate body/garment dimensions and unresolved questions. Draft changes need another confirmation to change the PDF.
-7. Optional: create a consented tailoring request. Live send remains disabled; this is not handset-delivery evidence. Applink requires provisioning, credentials and explicit approval of the concrete send/cost; see [APPLINK_SETUP.md](APPLINK_SETUP.md).
+7. Optional: create a consented tailoring request. Live send remains disabled; this is not handset-delivery evidence. Applink requires provisioning, credentials and explicit approval of the concrete send/cost; see [APPLINK_SETUP.md](../applink/APPLINK_SETUP.md).
 
 Beauty, complete Looks, wardrobe, grounded LLM stylist, discovery and Expo remain future release slices. No decorative placeholders were added for them.

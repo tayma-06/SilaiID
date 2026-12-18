@@ -17,7 +17,7 @@ Runtime is [MIT licensed](https://raw.githubusercontent.com/ggml-org/llama.cpp/b
 
 ## Actual prediction and timing
 
-[Raw smoke output and validated JSON](../data/evaluation/smoke-test.json) record real image inference, not a fixture. Image `commons-08.jpg` is permissioned and attributed in [sources.json](../data/evaluation/sources.json).
+[Raw smoke output and validated JSON](../../data/evaluation/smoke-test.json) record real image inference, not a fixture. Image `commons-08.jpg` is permissioned and attributed in [sources.json](../../data/evaluation/sources.json).
 
 Actual smoke prediction: **kurti, A-line, round neckline, three-quarter sleeves, straight sleeve style, red, solid, embroidery/plain**. The model flagged neckline, sleeve length/style, pattern, colors and decoration as uncertain. The manual image label has a collar and an obscured silhouette: this prediction needs correction. Subsequent real requests differed on silhouette; suggestions are not guaranteed deterministic across request/image normalization paths.
 
@@ -31,13 +31,13 @@ Actual smoke prediction: **kurti, A-line, round neckline, three-quarter sleeves,
 
 The opt-in React integration test passed using actual HTTP through the Next frontend proxy and the running GPU model. It registered an account, saved approved measurements, uploaded a licensed photograph, queued analysis, retrieved suggestions, changed round neckline to **Square**, approved the review, applied it, saved the design, confirmed a version, and downloaded the PDF.
 
-Original predictions were retained separately from the approved correction. Real design `4ebc8c0a4faa1bb426f5c5b8`, job `b67af6a464aa0c3ebc919d9b`, review `eac3c627a3e7e083d96982ec` were persisted in the existing SQLite database. [Retained workflow evidence](../data/evaluation/workflow-evidence.json) includes a separate SQLite connection and successful authenticated retrieval after restarting the backend; the original prediction and corrected review remained distinct. Additional local evidence: `tmp/real-ui-evidence.json`. PDF: `tmp/real-ui-card.pdf`, one page, 2697 bytes. Its rendered page was visually inspected: Square neckline, three-quarter sleeves, straight silhouette, bust 90 cm, waist 75 cm and hip 100 cm appear correctly without clipping.
+Original predictions were retained separately from the approved correction. Real design `4ebc8c0a4faa1bb426f5c5b8`, job `b67af6a464aa0c3ebc919d9b`, review `eac3c627a3e7e083d96982ec` were persisted in the existing SQLite database. [Retained workflow evidence](../../data/evaluation/workflow-evidence.json) includes a separate SQLite connection and successful authenticated retrieval after restarting the backend; the original prediction and corrected review remained distinct. Additional local evidence: `tmp/real-ui-evidence.json`. PDF: `tmp/real-ui-card.pdf`, one page, 2697 bytes. Its rendered page was visually inspected: Square neckline, three-quarter sleeves, straight silhouette, bust 90 cm, waist 75 cm and hip 100 cm appear correctly without clipping.
 
 This was **React/jsdom integration**, not a native browser visual test. Download and object-URL mechanics were simulated; HTTP, predictions, reviews, database and PDF bytes were real. No connected browser surface was available. Open the localhost page for final visual acceptance.
 
 ## Evaluation and tests
 
-[Ten-image report](../data/evaluation/REPORT.md), [frozen labels](../data/evaluation/labels.json), and [raw per-image predictions](../data/evaluation/predictions.jsonl) retain errors and uncertainty. Labels were visually assigned before inference; SHA-256 `dc0232828bc13349c68fce552fbf501f927a0e80d98205b7127798c022c1df31`.
+[Ten-image report](../../data/evaluation/REPORT.md), [frozen labels](../../data/evaluation/labels.json), and [raw per-image predictions](../../data/evaluation/predictions.jsonl) retain errors and uncertainty. Labels were visually assigned before inference; SHA-256 `dc0232828bc13349c68fce552fbf501f927a0e80d98205b7127798c022c1df31`.
 
 | Field | Exact matches |
 |---|---:|

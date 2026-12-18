@@ -45,17 +45,17 @@
   },
   "authoritative_documents": [
     {
-      "path": "docs/PRODUCT_SCOPE.md",
+      "path": "docs/product/PRODUCT_SCOPE.md",
       "lines": "3, 5-64",
       "role": "locked product boundary and 15-module scope"
     },
     {
-      "path": "docs/UX_SPECIFICATION.md",
+      "path": "docs/product/UX_SPECIFICATION.md",
       "lines": "7-39",
       "role": "target website and mobile navigation"
     },
     {
-      "path": "docs/PRODUCT_BLUEPRINT.md",
+      "path": "docs/product/PRODUCT_BLUEPRINT.md",
       "role": "source requirements; historical implementation table is not current evidence"
     }
   ],
@@ -90,7 +90,7 @@
           "note": "approximate 2D proportions with explicit no-fitting-guarantee caveat"
         },
         {
-          "path": "docs/PRODUCT_SCOPE.md",
+          "path": "docs/product/PRODUCT_SCOPE.md",
           "lines": "57",
           "note": "reconciliation labels present implementation PARTIAL"
         }
@@ -116,7 +116,7 @@
           "note": "owner checks, job status, external consent, reviewed persistence"
         },
         {
-          "path": "docs/REAL_INFERENCE_REPORT.md",
+          "path": "docs/ai/REAL_INFERENCE_REPORT.md",
           "lines": "9-27,50-57",
           "note": "real local Qwen execution and evaluation limits"
         },
@@ -138,12 +138,12 @@
       "state": "partial",
       "evidence": [
         {
-          "path": "docs/PRODUCT_SCOPE.md",
+          "path": "docs/product/PRODUCT_SCOPE.md",
           "lines": "15",
           "note": "schematic illustration must be distinguished from edited garment pixels"
         },
         {
-          "path": "docs/B3_TRYON.md",
+          "path": "docs/ai/B3_TRYON.md",
           "lines": "16-18",
           "note": "design controls do not create a garment photograph"
         },
@@ -164,7 +164,7 @@
       "state": "experimental",
       "evidence": [
         {
-          "path": "docs/B3_TRYON.md",
+          "path": "docs/ai/B3_TRYON.md",
           "lines": "20-59,63-103",
           "note": "real local FASHN run, lifecycle, limits, licensing and commands"
         },
@@ -251,12 +251,12 @@
       "state": "planned",
       "evidence": [
         {
-          "path": "docs/PRODUCT_SCOPE.md",
+          "path": "docs/product/PRODUCT_SCOPE.md",
           "lines": "19",
           "note": "requires lighting-aware swatches and verified product/shade data"
         },
         {
-          "path": "docs/FEATURE_MATRIX.md",
+          "path": "docs/product/FEATURE_MATRIX.md",
           "note": "listed as future/not-started relative to current source"
         }
       ],
@@ -294,7 +294,7 @@
           "note": "no My Closet navigation"
         },
         {
-          "path": "docs/PRODUCT_SCOPE.md",
+          "path": "docs/product/PRODUCT_SCOPE.md",
           "lines": "21",
           "note": "requirement exists but saved designs are not wardrobe inventory"
         }
@@ -310,7 +310,7 @@
       "state": "planned",
       "evidence": [
         {
-          "path": "docs/PRODUCT_SCOPE.md",
+          "path": "docs/product/PRODUCT_SCOPE.md",
           "lines": "22",
           "note": "Qwen garment extractor explicitly is not an implemented stylist"
         },
@@ -366,7 +366,7 @@
       "state": "planned",
       "evidence": [
         {
-          "path": "docs/PRODUCT_SCOPE.md",
+          "path": "docs/product/PRODUCT_SCOPE.md",
           "lines": "25",
           "note": "requires real sourced records, provenance, availability and price freshness"
         },
@@ -397,12 +397,12 @@
           "note": "consent, idempotency, guarded send, callbacks, disabled OTP"
         },
         {
-          "path": "docs/APPLINK_INTEGRATION.md",
+          "path": "docs/applink/APPLINK_INTEGRATION.md",
           "lines": "7-27,86-88,130-137",
           "note": "no live transaction; mocks only; OTP disabled"
         },
         {
-          "path": "docs/APPLINK_SETUP.md",
+          "path": "docs/applink/APPLINK_SETUP.md",
           "lines": "5-13,17-37,47-55",
           "note": "egress IP provisioning requirements"
         }
@@ -446,7 +446,7 @@
           "note": "no Expo or React Native dependency"
         },
         {
-          "path": "docs/PRODUCT_SCOPE.md",
+          "path": "docs/product/PRODUCT_SCOPE.md",
           "lines": "27,59,63",
           "note": "responsive website is not a native application; Android/iOS remain future"
         }
@@ -626,25 +626,25 @@
       {
         "name": "Qwen milestone",
         "result": "backend 12 passed; TypeScript/build passed; 1 opt-in real workflow passed",
-        "source": "docs/REAL_INFERENCE_REPORT.md:52-57",
+        "source": "docs/ai/REAL_INFERENCE_REPORT.md:52-57",
         "boundary": "jsdom/HTTP, not native browser visual acceptance"
       },
       {
         "name": "AppLink milestone",
         "result": "27 backend; 3 mocked SMS UI tests; combined Vitest 4 passed; later DNS/TLS and regression check passed",
-        "source": "docs/APPLINK_INTEGRATION.md:130-137",
+        "source": "docs/applink/APPLINK_INTEGRATION.md:130-137",
         "boundary": "mocks and reachability, not live API transaction"
       },
       {
         "name": "B3 milestone",
         "result": "backend plus lifecycle 52 passed; frontend 17 passed; TypeScript/build passed; real local FASHN Playwright flow passed",
-        "source": "docs/B3_TRYON.md:65-69",
+        "source": "docs/ai/B3_TRYON.md:65-69",
         "boundary": "one permissioned pair; API/component doubles are not inference evidence"
       },
       {
         "name": "Release A",
         "result": "backend 29; lifecycle 5; frontend 7; TypeScript/build/PDF passed; native browser/device unavailable; SMS/OTP/push none",
-        "source": "docs/RELEASE_A_VERIFICATION.md:18-27",
+        "source": "docs/archive/RELEASE_A_VERIFICATION.md:18-27",
         "boundary": "historical checkpoint"
       },
       {
@@ -657,7 +657,7 @@
   },
   "evidence_artifacts": {
     "qwen": [
-      "docs/REAL_INFERENCE_REPORT.md",
+      "docs/ai/REAL_INFERENCE_REPORT.md",
       "data/evaluation/REPORT.md",
       "data/evaluation/sources.json",
       "data/evaluation/smoke-test.json",
@@ -688,9 +688,9 @@
       "tmp/b4-qa/session.json"
     ],
     "applink": [
-      "docs/APPLINK_SETUP.md",
-      "docs/APPLINK_INTEGRATION.md",
-      "docs/applink-verification.json"
+      "docs/applink/APPLINK_SETUP.md",
+      "docs/applink/APPLINK_INTEGRATION.md",
+      "docs/applink/applink-verification.json"
     ],
     "visual_inspection_in_current_audit": false
   },
@@ -729,20 +729,20 @@
     "Correct stale docs while preserving historical reports as history."
   ],
   "audit_files": [
-    "docs/SILAID_IMPLEMENTATION_AUDIT.md",
-    "docs/SILAID_IMPLEMENTATION_AUDIT.json"
+    "docs/archive/SILAID_IMPLEMENTATION_AUDIT.md",
+    "docs/archive/SILAID_IMPLEMENTATION_AUDIT.json"
   ],
   "post_audit_documentation_update": {
     "date": "2026-11-26",
     "corrected": [
-      "docs/FEATURE_MATRIX.md",
-      "docs/IMPLEMENTATION_ROADMAP.md",
-      "docs/PRODUCT_SCOPE.md"
+      "docs/product/FEATURE_MATRIX.md",
+      "docs/product/IMPLEMENTATION_ROADMAP.md",
+      "docs/product/PRODUCT_SCOPE.md"
     ],
     "created": [
-      "docs/B4_COMPLETE_MY_LOOK.md",
-      "docs/PROJECT_HANDBOOK_SOURCE.md",
-      "docs/APPQUEST_READINESS.md"
+      "docs/ai/B4_COMPLETE_MY_LOOK.md",
+      "docs/archive/PROJECT_HANDBOOK_SOURCE.md",
+      "docs/archive/APPQUEST_READINESS.md"
     ],
     "final_verification": {
       "backend_and_lifecycle": "55 passed, 1 warning",

@@ -1,6 +1,6 @@
 # AppQuest 2.0 finale runbook
 
-For the team presenting silaiD. Covers the production-ready deadline (16 December 2026), the live demo and jury questions. Keep claims inside the evidence classes in [APPQUEST_READINESS.md](APPQUEST_READINESS.md): a mocked test is not a live transaction.
+For the team presenting silaiD. Covers the production-ready deadline (16 December 2026), the live demo and jury questions. Keep claims inside the evidence classes in [APPQUEST_READINESS.md](../archive/APPQUEST_READINESS.md): a mocked test is not a live transaction.
 
 ## 1. Before 16 December: production-ready Applink app
 
@@ -15,7 +15,7 @@ For the team presenting silaiD. Covers the production-ready deadline (16 Decembe
 | 7 | App submitted for approval on Applink, using live APIs | Applink portal | Submission confirmation |
 | 8 | Optional: inbound keyword, USSD code, CaaS provisioned | Ask Applink support | Flags enabled only after a test passes |
 
-Ask Applink support in one email: Unicode/Bangla SMS support and billing per part; an inbound SMS keyword; a USSD service code; CaaS enablement, the status codes it returns, and whether subscriber numbers are masked for this app type. See the gap list in [APPLINK_INTEGRATION.md](APPLINK_INTEGRATION.md#contract-gaps-to-confirm-with-applink-before-enabling).
+Ask Applink support in one email: Unicode/Bangla SMS support and billing per part; an inbound SMS keyword; a USSD service code; CaaS enablement, the status codes it returns, and whether subscriber numbers are masked for this app type. See the remaining limits in [APPLINK_INTEGRATION.md](../applink/APPLINK_INTEGRATION.md#deployment-and-known-limits).
 
 ## 2. Morning of the demo
 
@@ -62,11 +62,11 @@ Record each layer separately; gateway acceptance is not delivery.
 | Message parts / cost confirmed by Applink | |
 | `APPLINK_SMS_ENABLED` set back to false after test? | |
 
-Then update `docs/applink-verification.json` (`live_applink_transaction_verified`, `sms_sent`) with the sanitized values — never the password, full phone numbers, or tokens.
+Then update `docs/applink/applink-verification.json` (`live_applink_transaction_verified`, `sms_sent`) with the sanitized values — never the password, full phone numbers, or tokens.
 
 ## 5. Jury questions to prepare
 
-- **Is this production-ready?** The tailoring workflow, Applink SMS adapter and deployment are. Garment AI uses Qwen2.5-VL-3B (research license); the Apache-2.0 7B model is a drop-in swap via `start_local_vision.ps1 -Model 7B` and `VISION_LOCAL_MODEL=7B` (see [GARMENT_AI.md](GARMENT_AI.md)), pending re-evaluation. Virtual try-on stays research-only because its human parser is non-commercial.
+- **Is this production-ready?** The tailoring workflow, Applink SMS adapter and deployment are. Garment AI uses Qwen2.5-VL-3B (research license); the Apache-2.0 7B model is a drop-in swap via `start_local_vision.ps1 -Model 7B` and `VISION_LOCAL_MODEL=7B` (see [GARMENT_AI.md](../ai/GARMENT_AI.md)), pending re-evaluation. Virtual try-on stays research-only because its human parser is non-commercial.
 - **Why Applink and not just WhatsApp?** Tailors may have feature phones; SMS and USSD work on any handset with no data, and CaaS charges mobile balance without a card or bank account.
 - **Revenue?** A small per-brief charge through CaaS (configurable, e.g. BDT 5) paid by the customer; tailors use it free. Present real cost per SMS part from Applink, not estimates.
 - **Privacy?** The SMS carries only the approved garment summary and a reference — no name, measurements, photos or links. Payments never store the OTP. Phones are allowlisted during testing.

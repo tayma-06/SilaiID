@@ -125,6 +125,6 @@ Real Qwen inference now **has run**, using llama.cpp b12719 Vulkan on the RTX 50
 
 See [the complete execution report](REAL_INFERENCE_REPORT.md) for raw smoke evidence, GPU/timing measurements, licensing restrictions, the successful real React/API/PDF workflow and remaining limitations. Backend tests: 12 passed. TypeScript and production build passed. Opt-in live frontend integration: 1 passed. The generated PDF was rendered and visually inspected; native frontend visual inspection remains blocked by the absence of a connected browser.
 
-The [ten-image evaluation](../data/evaluation/REPORT.md) produced ten valid outputs, but exact accuracies were only 50% category, 30% neckline, 40% sleeve length and 50% silhouette. Do not treat schema validation as visual accuracy. These are assistant visual labels, not independently adjudicated human ground truth. No training or tuning was performed.
+The [ten-image evaluation](../../data/evaluation/REPORT.md) produced ten valid outputs, but exact accuracies were only 50% category, 30% neckline, 40% sleeve length and 50% silhouette. Do not treat schema validation as visual accuracy. These are assistant visual labels, not independently adjudicated human ground truth. No training or tuning was performed.
 
 The earlier unsuccessful download phase is historical: PyTorch and the original safetensors remain incomplete, but are no longer required for the working local-server route. No CUDA build compatibility failure was observed. Private records and partial downloads were preserved; no external AI provider was used.

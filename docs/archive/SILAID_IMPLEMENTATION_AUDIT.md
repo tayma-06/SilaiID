@@ -20,22 +20,22 @@ Audit date: 26 November 2026. Repository: `D:\GitHubProjects\SilaiID`. This is a
 - Branch is `main`; remote `origin` is `https://github.com/tayma-06/SilaiID.git` with fetch/push configured.
 - Latest local commits: `3f55b5b Add blueprint scope, saved fit visualization and verified local try-on research`, `b64a5d7 feat: prepare AppQuest submission readiness`, `336bd20 feat: add approval-gated Applink tailoring request integration`, `3a3bc7c feat: verify real local GPU garment inference and evaluation`, `0aa4425 feat: preserve tailoring MVP and integrate garment vision providers`.
 - The audit is of a dirty working tree: existing tracked changes and untracked B1/B2/B3/B4 source remain preserved. Do not discard this working tree as if it were committed state.
-- Key modified tracked files include `backend/app/main.py`, `backend/app/vision_api.py`, `backend/tests/test_applink.py`, `docs/FEATURE_MATRIX.md`, `docs/IMPLEMENTATION_ROADMAP.md`, `docs/PRODUCT_SCOPE.md`, `frontend/app/page.tsx`, `frontend/package.json`, and `frontend/package-lock.json`.
-- Key untracked source includes `backend/app/beauty_api.py`, `backend/app/color_api.py`, `backend/app/complete_look_api.py`, `backend/app/local_gpu.py`, `backend/app/migrations.py`, `backend/app/tryon_api.py`, `backend/scripts/prepare_b4_qa.py`, matching backend tests, `docs/B3_TRYON.md`, B1/B2/B3/B4 frontend components, frontend tests, `frontend/e2e/`, `frontend/playwright.config.ts`, `frontend/public/`, and `frontend/scripts/`.
-- `AGENTS.md` and `docs/UX_SPEC.md` are absent. The supplied UX document is `docs/UX_SPECIFICATION.md`.
-- No `B1`, `B2`, or `B4` report file exists in `docs/`. B3 has `docs/B3_TRYON.md`; B4 evidence is under ignored `tmp/b4-qa/`.
-- `docs/PRODUCT_SCOPE.md:3` calls itself the authoritative product boundary. `docs/PRODUCT_SCOPE.md:55-63` adds the 2026-11-26 blueprint reconciliation and current release alignment.
-- `docs/FEATURE_MATRIX.md` and `docs/IMPLEMENTATION_ROADMAP.md:72-74` contain older status language; the roadmap line saying B4 and Expo were not started is stale relative to the B4 source and evidence found here.
+- Key modified tracked files include `backend/app/main.py`, `backend/app/vision_api.py`, `backend/tests/test_applink.py`, `docs/product/FEATURE_MATRIX.md`, `docs/product/IMPLEMENTATION_ROADMAP.md`, `docs/product/PRODUCT_SCOPE.md`, `frontend/app/page.tsx`, `frontend/package.json`, and `frontend/package-lock.json`.
+- Key untracked source includes `backend/app/beauty_api.py`, `backend/app/color_api.py`, `backend/app/complete_look_api.py`, `backend/app/local_gpu.py`, `backend/app/migrations.py`, `backend/app/tryon_api.py`, `backend/scripts/prepare_b4_qa.py`, matching backend tests, `docs/ai/B3_TRYON.md`, B1/B2/B3/B4 frontend components, frontend tests, `frontend/e2e/`, `frontend/playwright.config.ts`, `frontend/public/`, and `frontend/scripts/`.
+- `AGENTS.md` and `docs/UX_SPEC.md` are absent. The supplied UX document is `docs/product/UX_SPECIFICATION.md`.
+- No `B1`, `B2`, or `B4` report file exists in `docs/`. B3 has `docs/ai/B3_TRYON.md`; B4 evidence is under ignored `tmp/b4-qa/`.
+- `docs/product/PRODUCT_SCOPE.md:3` calls itself the authoritative product boundary. `docs/product/PRODUCT_SCOPE.md:55-63` adds the 2026-11-26 blueprint reconciliation and current release alignment.
+- `docs/product/FEATURE_MATRIX.md` and `docs/product/IMPLEMENTATION_ROADMAP.md:72-74` contain older status language; the roadmap line saying B4 and Expo were not started is stale relative to the B4 source and evidence found here.
 
 ## C. Product scope and target journey
 
-- Authoritative target journey: upload a dress, analyze, correct/approve, customize, try on, explore matching makeup, receive styling suggestions, save the look, and send approved tailoring instructions (`docs/PRODUCT_SCOPE.md:9`). Each stage must work independently.
-- The locked scope contains 15 modules (`docs/PRODUCT_SCOPE.md:11-27`): measurement identity, garment recognition, visual customization, real try-on, makeup preview, seasonal color, foundation exploration, glasses/accessories, wardrobe, grounded LLM stylist, occasion planning, tailoring briefs/feedback, shop/discovery, real AppLink SMS/approved OTP, and Next.js plus Expo mobile.
-- Target `Look`, `MediaAsset`, and `InferenceJob` entities are explicitly a future model, not the existing schema (`docs/PRODUCT_SCOPE.md:29-33`).
-- Acceptance policy requires real inference for inference claims, separate labeling of mocks and live runs, and no promotion from code/UI appearance to implemented (`docs/PRODUCT_SCOPE.md:35-44`).
-- Delivery constraints preserve existing data, APIs, measurements, design versions, PDFs, auth, and Qwen/Vulkan behavior; no paid GPU, SMS, OTP, external private-photo inference, deployment, or push without explicit approval (`docs/PRODUCT_SCOPE.md:46-52`).
-- Intended website navigation from `docs/UX_SPECIFICATION.md:7-27` includes Workspace, Design Studio, My SilaiID, Personal Color Studio, Beauty & Accessories, My Closet, AI Stylist, Virtual Try-On, Shop & Discover, and Fit History. Actual navigation is narrower, described in section G.
-- Intended mobile tabs are `Home | Design | Beauty | You` (`docs/UX_SPECIFICATION.md:29-39`). No native tab implementation exists.
+- Authoritative target journey: upload a dress, analyze, correct/approve, customize, try on, explore matching makeup, receive styling suggestions, save the look, and send approved tailoring instructions (`docs/product/PRODUCT_SCOPE.md:9`). Each stage must work independently.
+- The locked scope contains 15 modules (`docs/product/PRODUCT_SCOPE.md:11-27`): measurement identity, garment recognition, visual customization, real try-on, makeup preview, seasonal color, foundation exploration, glasses/accessories, wardrobe, grounded LLM stylist, occasion planning, tailoring briefs/feedback, shop/discovery, real AppLink SMS/approved OTP, and Next.js plus Expo mobile.
+- Target `Look`, `MediaAsset`, and `InferenceJob` entities are explicitly a future model, not the existing schema (`docs/product/PRODUCT_SCOPE.md:29-33`).
+- Acceptance policy requires real inference for inference claims, separate labeling of mocks and live runs, and no promotion from code/UI appearance to implemented (`docs/product/PRODUCT_SCOPE.md:35-44`).
+- Delivery constraints preserve existing data, APIs, measurements, design versions, PDFs, auth, and Qwen/Vulkan behavior; no paid GPU, SMS, OTP, external private-photo inference, deployment, or push without explicit approval (`docs/product/PRODUCT_SCOPE.md:46-52`).
+- Intended website navigation from `docs/product/UX_SPECIFICATION.md:7-27` includes Workspace, Design Studio, My SilaiID, Personal Color Studio, Beauty & Accessories, My Closet, AI Stylist, Virtual Try-On, Shop & Discover, and Fit History. Actual navigation is narrower, described in section G.
+- Intended mobile tabs are `Home | Design | Beauty | You` (`docs/product/UX_SPECIFICATION.md:29-39`). No native tab implementation exists.
 
 ## D. Architecture, routes, and storage
 
@@ -53,7 +53,7 @@ Audit date: 26 November 2026. Repository: `D:\GitHubProjects\SilaiID`. This is a
   - `cd frontend`
   - `npm run dev`
   - Open `http://127.0.0.1:3000`; API docs: `http://127.0.0.1:8000/docs`.
-- B3 research additionally requires `$env:TRYON_RESEARCH_ENABLED='true'`, loopback uvicorn with `--no-proxy-headers`, and loop-only browser use (`docs/B3_TRYON.md:7`, `:50`, `:71-88`). Do not expose that flag through a public reverse proxy.
+- B3 research additionally requires `$env:TRYON_RESEARCH_ENABLED='true'`, loopback uvicorn with `--no-proxy-headers`, and loop-only browser use (`docs/ai/B3_TRYON.md:7`, `:50`, `:71-88`). Do not expose that flag through a public reverse proxy.
 
 ### Persistence
 
@@ -62,7 +62,7 @@ Audit date: 26 November 2026. Repository: `D:\GitHubProjects\SilaiID`. This is a
 - Existing record kinds include `user`, `session`, `measurement`, `inspiration`, `avatar`, `design`, `feedback`, `notification`, `ai_job`, `analysis_review`, `tailoring_request`, `beauty_photo`, `beauty_look`, `tryon_photo`, `tryon_job`, and `complete_look`.
 - Dedicated `ColorPreference` table is additive and idempotent (`backend/app/color_api.py:26-38`, `backend/app/migrations.py:7-15`), called from `main.py:41`.
 - Private file roots include inspiration images, `UPLOADS/beauty/photos`, `UPLOADS/beauty/previews`, `UPLOADS/tryon/persons`, `UPLOADS/tryon/permissions`, and `UPLOADS/tryon/jobs`.
-- Interrupted `ai_job` and `tryon_job` are marked failed at startup (`main.py:284-301`); interrupted `tailoring_request` `sending` becomes `unknown`/`interrupted` (`backend/app/tailoring_api.py:26-34`). Background tasks are not a durable distributed queue (`docs/B3_TRYON.md:54`).
+- Interrupted `ai_job` and `tryon_job` are marked failed at startup (`main.py:284-301`); interrupted `tailoring_request` `sending` becomes `unknown`/`interrupted` (`backend/app/tailoring_api.py:26-34`). Background tasks are not a durable distributed queue (`docs/ai/B3_TRYON.md:54`).
 
 ### API inventory
 
@@ -104,20 +104,20 @@ Audit date: 26 November 2026. Repository: `D:\GitHubProjects\SilaiID`. This is a
 | Module / slice | State | Boundary and evidence |
 |---|---|---|
 | 1. SilaiID measurements and fitting identity | `implemented` | Owner-scoped versioned records, unit conversion, approval, feedback; `backend/app/main.py:123-166`, `:209-275`. |
-| 1a. Fit avatar | `partial` | Saved approximate 2D proportions, not body reconstruction or fit prediction; `frontend/app/components/FitAvatar.tsx:5-32`; `docs/PRODUCT_SCOPE.md:57`. |
+| 1a. Fit avatar | `partial` | Saved approximate 2D proportions, not body reconstruction or fit prediction; `frontend/app/components/FitAvatar.tsx:5-32`; `docs/product/PRODUCT_SCOPE.md:57`. |
 | 2. AI garment recognition | `implemented` | Real local Qwen/GPU paths, strict schema, correction/approval persistence; commercial license unresolved; `backend/app/vision.py:19-240`, `backend/app/vision_api.py:27-93`. |
-| 3. Visual garment customization | `partial` | Real saved choices and SVG preview; no edited garment pixels; `docs/PRODUCT_SCOPE.md:15`, `docs/B3_TRYON.md:16-18`. |
-| 4. Real clothing virtual try-on | `experimental` | Real FASHN local inference and lifecycle exist; one weak sample, artifacts, non-commercial parser, customized mode blocked; `docs/B3_TRYON.md:20-59`. |
+| 3. Visual garment customization | `partial` | Real saved choices and SVG preview; no edited garment pixels; `docs/product/PRODUCT_SCOPE.md:15`, `docs/ai/B3_TRYON.md:16-18`. |
+| 4. Real clothing virtual try-on | `experimental` | Real FASHN local inference and lifecycle exist; one weak sample, artifacts, non-commercial parser, customized mode blocked; `docs/ai/B3_TRYON.md:20-59`. |
 | 5. Makeup preview | `implemented` | B1 on-device landmarks, lips/blush/eyeshadow, shade/intensity/reset/before-after, private saved looks; `frontend/app/components/BeautyStudio.tsx:52-268`. |
 | 6. Korean-inspired seasonal color | `implemented` | B2 manual 12-subtype palettes, comparisons, draping, caveat and saved preference; no ethnicity/undertone claim; `frontend/app/components/PersonalColorStudio.tsx:32-267`. |
-| 7. Foundation shade exploration | `planned` | No verified foundation product/shade data or lighting-calibrated comparison surface found; `docs/UX_SPECIFICATION.md` screen requirements, `docs/FEATURE_MATRIX.md`. |
+| 7. Foundation shade exploration | `planned` | No verified foundation product/shade data or lighting-calibrated comparison surface found; `docs/product/UX_SPECIFICATION.md` screen requirements, `docs/product/FEATURE_MATRIX.md`. |
 | 8. Glasses/accessory previews | `partial` | B4 accessory colors/families are saved ideas only; no anchored glasses/ear/neck rendering found; `frontend/app/components/CompleteMyLook.tsx:10-16`, `:52`. |
-| 9. Digital wardrobe | `planned` | No owned-item inventory, wardrobe API, or closet navigation found; `frontend/app/page.tsx:63`, `docs/PRODUCT_SCOPE.md:21`. |
-| 10. Grounded LLM stylist | `planned` | Qwen extractor is explicitly not a stylist; no grounded recommendation surface found; `docs/PRODUCT_SCOPE.md:22`. |
+| 9. Digital wardrobe | `planned` | No owned-item inventory, wardrobe API, or closet navigation found; `frontend/app/page.tsx:63`, `docs/product/PRODUCT_SCOPE.md:21`. |
+| 10. Grounded LLM stylist | `planned` | Qwen extractor is explicitly not a stylist; no grounded recommendation surface found; `docs/product/PRODUCT_SCOPE.md:22`. |
 | 11. Occasion-based outfit planning | `planned` | B4 has an occasion/notes field, not saved outfit plans or real item/catalogue constraints; `backend/app/complete_look_api.py:1-104`. |
 | 12. Tailoring briefs/fitting feedback | `implemented` | Real versioned PDF and feedback; schematic not fit simulation; `backend/app/tailoring_pdf.py:35-94`, `backend/app/main.py:252-258`. |
-| 13. Shop/product discovery | `planned` | No sourced catalogue, provenance, price freshness, or retailer links found; `docs/PRODUCT_SCOPE.md:25`. |
-| 14. Real AppLink SMS/approved OTP | `blocked` | Guarded contract and mocks only; provisioning, credentials, egress IP, recipient, tariff, callback, and live approval absent; `docs/APPLINK_INTEGRATION.md:7-27`. |
+| 13. Shop/product discovery | `planned` | No sourced catalogue, provenance, price freshness, or retailer links found; `docs/product/PRODUCT_SCOPE.md:25`. |
+| 14. Real AppLink SMS/approved OTP | `blocked` | Guarded contract and mocks only; provisioning, credentials, egress IP, recipient, tariff, callback, and live approval absent; `docs/applink/APPLINK_INTEGRATION.md:7-27`. |
 | 15. Next.js website | `implemented` | One real Next.js route with client-side views and API proxy; `frontend/app/page.tsx:1`, `frontend/next.config.ts:2`. |
 | 15a. Expo Android/iOS application | `planned` | No Expo, React Native, Android, iOS, or native build source found; `frontend/package.json:15-32`. |
 | B4 Complete My Look | `partial` | Existing-record styling board with snapshots/CRUD; not generated beauty/full-body output or real accessory assets; `backend/app/complete_look_api.py:1`, `frontend/app/components/CompleteMyLook.tsx:69`. |
@@ -125,13 +125,13 @@ Audit date: 26 November 2026. Repository: `D:\GitHubProjects\SilaiID`. This is a
 ## F. Release A baseline: identity, recognition, customization, and export
 
 - Accounts, sessions, measurements, inspirations, designs, versions, PDFs, and feedback are old working capabilities preserved in `backend/app/main.py` and tested by `backend/tests/test_workflow.py:14-67`.
-- PDF output is a readable versioned tailoring specification with a schematic and explicit disclaimer, not a fit guarantee (`backend/app/tailoring_pdf.py:1`, `:35-94`, `backend/app/tailoring_pdf.py:58`; `docs/RELEASE_A_VERIFICATION.md:9`).
+- PDF output is a readable versioned tailoring specification with a schematic and explicit disclaimer, not a fit guarantee (`backend/app/tailoring_pdf.py:1`, `:35-94`, `backend/app/tailoring_pdf.py:58`; `docs/archive/RELEASE_A_VERIFICATION.md:9`).
 - Design source validation requires owned inspiration and reviewed attributes (`backend/app/main.py:203-207`). A design confirms exact measurement and construction snapshots; later edits do not overwrite history.
 - Garment recognition uses a replaceable provider, strict JSON schema, polling, uncertainty, visible fields, and explicit approval before applying (`frontend/app/components/VisionAnalysis.tsx:24-71`; `backend/app/vision_api.py:27-93`).
-- Real Qwen evidence is historical, not rerun in this audit. The local-server route used llama.cpp `b12719` commit `22b99122e` and `ggml-org/Qwen2.5-VL-3B-Instruct-GGUF` revision `5037fcf163dd95d1e41d1974465f0898ed108ca2` (`docs/REAL_INFERENCE_REPORT.md:9-13`).
+- Real Qwen evidence is historical, not rerun in this audit. The local-server route used llama.cpp `b12719` commit `22b99122e` and `ggml-org/Qwen2.5-VL-3B-Instruct-GGUF` revision `5037fcf163dd95d1e41d1974465f0898ed108ca2` (`docs/ai/REAL_INFERENCE_REPORT.md:9-13`).
 - Ten-image Qwen evaluation produced 10/10 valid outputs but limited exact matches: category 5/10, neckline 3/10, sleeve length 4/10, silhouette 5/10, grouped kurti/kameez 7/10 (`data/evaluation/REPORT.md:3-12`). Labels were assistant-created without independent adjudication (`data/evaluation/REPORT.md:14-21`).
-- Qwen commercial use remains blocked by upstream license despite MIT runtime and Apache-2.0 GGUF metadata (`docs/REAL_INFERENCE_REPORT.md:16`; `docs/GARMENT_AI.md:28`).
-- Unit-safe editing, construction text, separate finished dimensions, and saved approximate avatar are Release A additions described at `docs/IMPLEMENTATION_ROADMAP.md:75-81`.
+- Qwen commercial use remains blocked by upstream license despite MIT runtime and Apache-2.0 GGUF metadata (`docs/ai/REAL_INFERENCE_REPORT.md:16`; `docs/ai/GARMENT_AI.md:28`).
+- Unit-safe editing, construction text, separate finished dimensions, and saved approximate avatar are Release A additions described at `docs/product/IMPLEMENTATION_ROADMAP.md:75-81`.
 
 ## G. Website, B1 Beauty Studio, and B2 Personal Color
 
@@ -146,14 +146,14 @@ Audit date: 26 November 2026. Repository: `D:\GitHubProjects\SilaiID`. This is a
 
 ## H. B3 real virtual try-on
 
-- B3 is loopback research, not a public feature. The backend gate defaults false; generation requires `TRYON_RESEARCH_ENABLED=true`, loopback request origin, offline isolated worker, verified permission record, exact pair hashes, and explicit approval (`docs/B3_TRYON.md:7-14`; `backend/app/tryon_api.py:53-66`, `:233-312`, `:342-359`).
-- Only `mode=original` is supported. Saved design neckline/color/silhouette controls are schematic choices and do not create a garment photograph; customized mode is visibly disabled and rejected (`docs/B3_TRYON.md:16-18`; `backend/app/tryon_api.py:31-35`, `:274-279`).
-- Real final browser run used permissioned Commons person 09 and garment 03, with hashes/attribution in `data/evaluation/sources.json`. Person 09 is cropped and not a full-body quality benchmark; garment 03 has a cluttered patterned background (`docs/B3_TRYON.md:20-22`).
-- Actual evidence: FASHN VTON v1.5 model revision `7720683168567eb5a2a4c67f15116c6e29c83ded`, source revision `7c0f10af3f91ad4048fe9729c470a13ef905d25a`, RTX 5050 Laptop CUDA bf16, load 11.078 s, inference 46.609 s, worker total 70.938 s, peak Torch allocated 2,919,913,472 bytes and reserved 3,688,890,368 bytes, 20 steps, seed 42, 485×864 PNG, SHA-256 `23e9aee80a5c8b2712f0d21db28e80af431d86276d0155cfcfcfac46729b17fc` (`docs/B3_TRYON.md:24-35`; `tmp/b3-playwright/evidence.json`).
-- Visual limitations remain: the star pattern transferred, but sleeves/coverage differed and the patterned surroundings contaminated the garment. One successful pair is not an accuracy evaluation, fit, cutting, measurement, fabric, or identity guarantee (`docs/B3_TRYON.md:41-43`).
-- An earlier real CUDA run returned an entirely black PNG. The intermittent cause was not established; the worker now rejects non-finite diffusion values and uniform/blank output, and the controller independently rejects blank images. There is no automatic retry or fabricated image (`docs/B3_TRYON.md:45`; `experiments/tryon/worker.py:77-89`; `experiments/tryon/test_lifecycle.py:15-20`).
+- B3 is loopback research, not a public feature. The backend gate defaults false; generation requires `TRYON_RESEARCH_ENABLED=true`, loopback request origin, offline isolated worker, verified permission record, exact pair hashes, and explicit approval (`docs/ai/B3_TRYON.md:7-14`; `backend/app/tryon_api.py:53-66`, `:233-312`, `:342-359`).
+- Only `mode=original` is supported. Saved design neckline/color/silhouette controls are schematic choices and do not create a garment photograph; customized mode is visibly disabled and rejected (`docs/ai/B3_TRYON.md:16-18`; `backend/app/tryon_api.py:31-35`, `:274-279`).
+- Real final browser run used permissioned Commons person 09 and garment 03, with hashes/attribution in `data/evaluation/sources.json`. Person 09 is cropped and not a full-body quality benchmark; garment 03 has a cluttered patterned background (`docs/ai/B3_TRYON.md:20-22`).
+- Actual evidence: FASHN VTON v1.5 model revision `7720683168567eb5a2a4c67f15116c6e29c83ded`, source revision `7c0f10af3f91ad4048fe9729c470a13ef905d25a`, RTX 5050 Laptop CUDA bf16, load 11.078 s, inference 46.609 s, worker total 70.938 s, peak Torch allocated 2,919,913,472 bytes and reserved 3,688,890,368 bytes, 20 steps, seed 42, 485×864 PNG, SHA-256 `23e9aee80a5c8b2712f0d21db28e80af431d86276d0155cfcfcfac46729b17fc` (`docs/ai/B3_TRYON.md:24-35`; `tmp/b3-playwright/evidence.json`).
+- Visual limitations remain: the star pattern transferred, but sleeves/coverage differed and the patterned surroundings contaminated the garment. One successful pair is not an accuracy evaluation, fit, cutting, measurement, fabric, or identity guarantee (`docs/ai/B3_TRYON.md:41-43`).
+- An earlier real CUDA run returned an entirely black PNG. The intermittent cause was not established; the worker now rejects non-finite diffusion values and uniform/blank output, and the controller independently rejects blank images. There is no automatic retry or fabricated image (`docs/ai/B3_TRYON.md:45`; `experiments/tryon/worker.py:77-89`; `experiments/tryon/test_lifecycle.py:15-20`).
 - Lifecycle tests cover path containment, permissions/hashes, queued cancel/delete, worker failure never publishing a preview, missing result not being success, and late output cleanup (`experiments/tryon/test_lifecycle.py:15-75`).
-- Licensing blocks commercial/public launch: FASHN VTON, DWPose, and YOLOX are Apache-2.0, but FASHN human parser inherits NVIDIA SegFormer non-commercial research/evaluation restrictions (`docs/B3_TRYON.md:57-59`; `backend/app/tryon_api.py:36-39`).
+- Licensing blocks commercial/public launch: FASHN VTON, DWPose, and YOLOX are Apache-2.0, but FASHN human parser inherits NVIDIA SegFormer non-commercial research/evaluation restrictions (`docs/ai/B3_TRYON.md:57-59`; `backend/app/tryon_api.py:36-39`).
 - Historical browser artifacts referenced by docs/tests, not visually inspected in this audit: `tmp/b3-playwright/desktop-inputs.png`, `desktop-progress.png`, `downloaded-result.png`, `desktop-result.png`, `mobile-result.png`, and `evidence.json`.
 
 ## I. B4 Complete My Look
@@ -168,19 +168,19 @@ Audit date: 26 November 2026. Repository: `D:\GitHubProjects\SilaiID`. This is a
 - `tmp/b4-qa/evidence.json` records eight checks: real existing records, actual browser makeup landmarks/renderer, reused verified try-on with no new inference, CRUD and duplicate, palette and accessories, four source handoffs, mobile sheet/no overflow, and linked preview deletion. It records empty `runtime_errors`, `external_requests`, and `inference_requests`; the complete-look ID is present but not reproduced here.
 - `backend/scripts/prepare_b4_qa.py:1-4` creates a new isolated QA account; it requires the B3 verified result flag/hash and permissioned Commons samples, refuses pending jobs, and does not perform GPU inference or external HTTP. It writes a local session file containing a bearer token; token value is intentionally omitted.
 - Historical artifacts, not visually inspected in this audit: `tmp/b4-qa/desktop-look.png`, `mobile-look.png`, `mobile-controls.png`, `evidence.json`, and `session.json`.
-- B4 is not fully complete because accessory previews/assets are absent, no generated full-body composite exists, no B4 report exists in `docs/`, and `docs/IMPLEMENTATION_ROADMAP.md:74` still says B4 was not started.
+- B4 is not fully complete because accessory previews/assets are absent, no generated full-body composite exists, no B4 report exists in `docs/`, and `docs/product/IMPLEMENTATION_ROADMAP.md:74` still says B4 was not started.
 
 ## J. Tailoring requests and AppLink
 
-- The older simulated notification path remains explicitly labeled simulation only (`frontend/app/page.tsx:77`; `docs/FULL_PRODUCT_ROADMAP.md:19`).
+- The older simulated notification path remains explicitly labeled simulation only (`frontend/app/page.tsx:77`; `docs/product/FULL_PRODUCT_ROADMAP.md:19`).
 - New AppLink contract code creates consented, idempotent tailoring requests with minimized SMS text that excludes name, measurements, image, notes, PDF URL, and bearer links (`backend/app/tailoring_api.py:102-138`).
 - Sending requires exact approved recipient/preview, consent version, and a one-time atomic claim; gateway `S1000` is acceptance, not delivery (`backend/app/tailoring_api.py:161-190`; `backend/app/applink.py:62-100`).
 - Callbacks require protected ingress with token/IP checks; inbound `ACCEPT`/`DECLINE` must correlate recipient phone and provider message ID (`backend/app/tailoring_api.py:81-93`, `:212-243`).
 - Phone verification always rejects because successful verification can activate a subscription; OTP and subscription routes remain disabled (`backend/app/tailoring_api.py:245-256`; `frontend/app/components/TailoringRequests.tsx:42-45`).
 - UI keeps send disabled when `status.can_send=false`, distinguishes `accepted` from delivery/tailor response, and warns on `unknown` (`frontend/app/components/TailoringRequests.tsx:19-36`).
-- Provisioning is absent: no application ID, API password, recipient approval list, approved egress IP, sender, tariff/charged-party confirmation, callback ingress, live transaction, or handset receipt is verified (`docs/APPLINK_INTEGRATION.md:7-27`).
-- `docs/APPLINK_SETUP.md:5-13` explains that AppLink “Allowed Host Address(es)” means the backend’s public outbound IP, not a purchased domain; no public-IP lookup or provisioning was performed.
-- AppQuest dates in local docs: final proposal deadline `30 November 2026 at 11:59 PM BST`, finalists live by `16 December 2026`; no deployed URL is required, but a working live API is expected (`docs/APPLINK_INTEGRATION.md`).
+- Provisioning is absent: no application ID, API password, recipient approval list, approved egress IP, sender, tariff/charged-party confirmation, callback ingress, live transaction, or handset receipt is verified (`docs/applink/APPLINK_INTEGRATION.md:7-27`).
+- `docs/applink/APPLINK_SETUP.md:5-13` explains that AppLink “Allowed Host Address(es)” means the backend’s public outbound IP, not a purchased domain; no public-IP lookup or provisioning was performed.
+- AppQuest dates in local docs: final proposal deadline `30 November 2026 at 11:59 PM BST`, finalists live by `16 December 2026`; no deployed URL is required, but a working live API is expected (`docs/applink/APPLINK_INTEGRATION.md`).
 
 ## K. Verification evidence
 
@@ -206,10 +206,10 @@ These are milestone reports, not additive current counts.
 
 | Snapshot | Result | Boundary |
 |---|---|---|
-| Qwen milestone | Backend 12 passed; TypeScript and production build passed; opt-in live React/HTTP/Qwen/PDF workflow 1 passed (`docs/REAL_INFERENCE_REPORT.md:52-57`) | jsdom/HTTP, not native browser visual acceptance (`REAL_INFERENCE_REPORT.md:36`). |
-| AppLink milestone | 27 backend; 3 mocked SMS UI tests; combined Vitest 4 passed including one opt-in real workflow; later re-verified with TS/build and DNS/TLS (`docs/APPLINK_INTEGRATION.md:130-137`) | Mock/reachability, not live API transaction. |
-| B3 milestone | Backend plus lifecycle 52 passed (46 backend, 6 lifecycle); frontend 17 passed; TypeScript/build passed; Playwright real local FASHN flow passed (`docs/B3_TRYON.md:65-69`) | One sample; API/component doubles are not inference evidence (`B3_TRYON.md:65`). |
-| Release A | Backend 29; lifecycle 5; frontend 7; TypeScript/build/PDF passed; native browser/device unavailable; SMS/OTP/push none (`docs/RELEASE_A_VERIFICATION.md:18-27`) | Historical checkpoint. |
+| Qwen milestone | Backend 12 passed; TypeScript and production build passed; opt-in live React/HTTP/Qwen/PDF workflow 1 passed (`docs/ai/REAL_INFERENCE_REPORT.md:52-57`) | jsdom/HTTP, not native browser visual acceptance (`REAL_INFERENCE_REPORT.md:36`). |
+| AppLink milestone | 27 backend; 3 mocked SMS UI tests; combined Vitest 4 passed including one opt-in real workflow; later re-verified with TS/build and DNS/TLS (`docs/applink/APPLINK_INTEGRATION.md:130-137`) | Mock/reachability, not live API transaction. |
+| B3 milestone | Backend plus lifecycle 52 passed (46 backend, 6 lifecycle); frontend 17 passed; TypeScript/build passed; Playwright real local FASHN flow passed (`docs/ai/B3_TRYON.md:65-69`) | One sample; API/component doubles are not inference evidence (`B3_TRYON.md:65`). |
+| Release A | Backend 29; lifecycle 5; frontend 7; TypeScript/build/PDF passed; native browser/device unavailable; SMS/OTP/push none (`docs/archive/RELEASE_A_VERIFICATION.md:18-27`) | Historical checkpoint. |
 | B4 historical browser QA | `tmp/b4-qa/evidence.json` checks passed; `tmp/b3-playwright/test-results/.last-run.json:2-3` says `status: passed`, `failedTests: []` | Shared Playwright output directory is not milestone-labeled. |
 
 ## L. Blockers, unanswered questions, and next actions

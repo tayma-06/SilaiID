@@ -1,13 +1,13 @@
 # AppQuest 2.0 readiness report
 
-Prepared 26 November 2026 from repository evidence and the already-checked official AppLink/AppQuest documentation recorded in `docs/APPLINK_INTEGRATION.md` and `docs/applink-verification.json`. No new external API, SMS, OTP, subscription, charging, model download or GPU inference call was made for this report.
+Prepared 26 November 2026 from repository evidence and the already-checked official AppLink/AppQuest documentation recorded in `docs/applink/APPLINK_INTEGRATION.md` and `docs/applink/applink-verification.json`. No new external API, SMS, OTP, subscription, charging, model download or GPU inference call was made for this report.
 
 ## Official requirement snapshot
 
 | Requirement | Official evidence recorded locally | Current state |
 |---|---|---|
 | At least one working Applink API | Required for submission; live APIs required for finalists | **Not met as live evidence.** Adapter and mocked tests exist; no real transaction. |
-| 8-page English proposal | Required | **Not found in repository.** `docs/PRODUCT_BLUEPRINT.md` and `docs/PRODUCT_SCOPE.md` are useful source material, not the proposal file. |
+| 8-page English proposal | Required | **Not found in repository.** `docs/product/PRODUCT_BLUEPRINT.md` and `docs/product/PRODUCT_SCOPE.md` are useful source material, not the proposal file. |
 | GitHub repository link | Required | `origin` is `https://github.com/tayma-06/SilaiID.git`; local `main` is ahead by one commit and was not pushed. |
 | Demo video, maximum 120 seconds | Required | **Not found in repository.** No `.mp4`, `.mov` or `.webm` file was found. |
 | Submission deadline | `2026-11-30T23:59:00+06:00` — 30 November 2026, 11:59 PM Bangladesh time | Pending; portal note says confirm directly because a stale “Not yet open” widget was observed during retrieval. |
@@ -39,8 +39,8 @@ This demo is honest AppQuest-safe material, but it does **not** satisfy the “w
 | TypeScript | `npm.cmd run typecheck` in `frontend` | passed |
 | Production build | `npm.cmd run build` in `frontend` | passed; Next.js `16.4.6` Turbopack |
 | B4 opt-in browser acceptance | `$env:RUN_B4_TESTS='1'; $env:SILAI_TEST_ORIGIN='http://127.0.0.1:3000'; npm.cmd run test:e2e -- complete-look.spec.ts` | `1 passed (12.1s)`; no external/inference requests |
-| B3 real research evidence | `docs/B3_TRYON.md`, `tmp/b3-playwright/evidence.json` | Real local CUDA output, with artifacts and non-commercial parser restriction |
-| AppLink readiness | `docs/applink-verification.json`, `docs/APPLINK_INTEGRATION.md` | DNS/TLS reachability only; `live_applink_transaction_verified: false`; `sms_sent: false` |
+| B3 real research evidence | `docs/ai/B3_TRYON.md`, `tmp/b3-playwright/evidence.json` | Real local CUDA output, with artifacts and non-commercial parser restriction |
+| AppLink readiness | `docs/applink/applink-verification.json`, `docs/applink/APPLINK_INTEGRATION.md` | DNS/TLS reachability only; `live_applink_transaction_verified: false`; `sms_sent: false` |
 
 Historical evidence must not be added to these counts as if it were a new run. Mocked AppLink tests, component doubles and DNS/TLS checks are separate evidence classes.
 
@@ -83,9 +83,9 @@ No credentials, recipient list or tokens are stored in this repository. `.env.ex
 
 ## Exact source documents
 
-- `docs/APPLINK_INTEGRATION.md` — implementation, configuration, live-test steps and safety boundaries.
-- `docs/APPLINK_SETUP.md` — field-by-field setup and unsent support draft.
-- `docs/applink-verification.json` — sanitized AppQuest and network evidence.
-- `docs/B3_TRYON.md` — real local try-on evidence and licensing limits.
-- `docs/B4_COMPLETE_MY_LOOK.md` — verified B4 workflow, tests and screenshots.
-- `docs/PROJECT_HANDBOOK_SOURCE.md` — source-grounded 27-section handbook input.
+- `docs/applink/APPLINK_INTEGRATION.md` — implementation, configuration, live-test steps and safety boundaries.
+- `docs/applink/APPLINK_SETUP.md` — field-by-field setup and unsent support draft.
+- `docs/applink/applink-verification.json` — sanitized AppQuest and network evidence.
+- `docs/ai/B3_TRYON.md` — real local try-on evidence and licensing limits.
+- `docs/ai/B4_COMPLETE_MY_LOOK.md` — verified B4 workflow, tests and screenshots.
+- `docs/archive/PROJECT_HANDBOOK_SOURCE.md` — source-grounded 27-section handbook input.

@@ -114,7 +114,7 @@ class LocalQwenVisionProvider:
         missing = [p for p in required if importlib.util.find_spec(p) is None]
         reason = None
         if missing:
-            reason = 'Missing local AI packages: ' + ', '.join(missing) + '. See docs/GARMENT_AI.md.'
+            reason = 'Missing local AI packages: ' + ', '.join(missing) + '. See docs/ai/GARMENT_AI.md.'
         elif not self._weights_present():
             reason = 'Qwen weights are not downloaded. Run backend/scripts/download_vision_model.py.'
         elif self.device not in ['cuda', 'cpu'] or self.quantization not in ['4bit', 'none']:
