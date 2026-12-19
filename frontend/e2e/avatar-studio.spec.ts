@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 
 const dress = { id: 'dress', name: 'Blue studio dress', garment: 'Dress', neckline: 'Round', sleeves: 'Sleeveless', silhouette: 'Straight', color: '#315d91', pattern: 'Plain', finished_dimensions: { length: 96 } };
 const profiles = [
@@ -10,7 +9,7 @@ const profiles = [
 // Software WebGL makes this rendering check reproducible on GPU-less CI hosts.
 test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } });
 
-test('measured mannequin renders, changes profiles, rotates and exports at real scale', async ({ page }, testInfo) => {
+test('measured mannequin renders, changes profiles and rotates at real scale', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => { errors.push(error.message); console.error(error.stack); });
   await page.route('**/api/v1/**', route => {
@@ -48,18 +47,7 @@ test('measured mannequin renders, changes profiles, rotates and exports at real 
   await expect(page.getByRole('button', { name: 'Show outfit' })).toBeVisible();
   await page.locator('.avatar-stage').screenshot({ path: testInfo.outputPath('body.png') });
   await page.getByRole('button', { name: 'Show outfit' }).click();
-  const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download 3D model' }).click();
-  const download = await downloading;
-  const bytes = await readFile((await download.path())!);
-  expect(bytes.toString('utf8', 0, 4)).toBe('glTF');
-  expect(bytes.readUInt32LE(4)).toBe(2);
-  const jsonLength = bytes.readUInt32LE(12);
-  const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength));
-  const model = gltf.nodes.find((node: { name?: string }) => node.name === 'SilaiID measurement mannequin');
-  expect(model.extras.heightCm).toBe(185);
-  expect(model.extras.measurements.bust).toBe(1.2);
-  expect(gltf.nodes.some((node: { name?: string }) => node.name === 'garment-shell')).toBe(true);
+  await expect(page.getByRole('button', { name: 'Download 3D model' })).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.avatar-stage').screenshot({ path: testInfo.outputPath('mobile.png') });

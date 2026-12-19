@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { Box, Check, Download, ImageIcon, Info, LoaderCircle, LockKeyhole, Palette, Rotate3D, RotateCcw, ShieldCheck, Shirt, Upload } from 'lucide-react';
+import { Box, Check, ImageIcon, Info, LoaderCircle, LockKeyhole, Palette, Rotate3D, RotateCcw, ShieldCheck, Shirt, Upload } from 'lucide-react';
 import { detectFace } from '../lib/faceLandmarker';
-import { downloadBlob } from '../lib/download';
 import { createMannequin, disposeMannequin, fitWarnings, resolveMeasurements } from '../lib/mannequin';
 import Mascot from './Mascots';
 
@@ -69,9 +67,9 @@ function fabricTexture(design: Item): THREE.CanvasTexture {
   return texture;
 }
 
-function AvatarCanvas({ design, profile, height, bodyTone, photoUrl, withGarment, view, autoRotate, onError, onStats, registerExport }: {
+function AvatarCanvas({ design, profile, height, bodyTone, photoUrl, withGarment, view, autoRotate, onError, onStats }: {
   design: Item; profile: Item; height: number; bodyTone: string; photoUrl: string; withGarment: boolean; view: View; autoRotate: boolean;
-  onError: (message: string) => void; onStats: (triangles: number) => void; registerExport: (exporter: (() => void) | null) => void;
+  onError: (message: string) => void; onStats: (triangles: number) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const handle = useRef<SceneHandle | null>(null);
@@ -144,15 +142,8 @@ function AvatarCanvas({ design, profile, height, bodyTone, photoUrl, withGarment
       const face = new THREE.Mesh(faceGeometry, faceMaterial); face.name = 'portrait-overlay'; avatar.add(face);
       new THREE.TextureLoader().load(photoUrl, texture => { if (!alive) { texture.dispose(); return; } texture.colorSpace = THREE.SRGBColorSpace; faceMaterial.map = texture; faceMaterial.needsUpdate = true; ready(); }, undefined, () => { if (alive) { onError('The face image could not be placed on the mannequin. The sculpted face is still available.'); ready(); } });
     } else ready();
-    registerExport(() => {
-      const exporter = new GLTFExporter();
-      exporter.parse(avatar, result => {
-        const blob = new Blob([result instanceof ArrayBuffer ? result : JSON.stringify(result)], { type: 'model/gltf-binary' });
-        downloadBlob(blob, `silaiD-${(design.name || 'avatar').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.glb`);
-      }, error => onError(message(error)), { binary: true });
-    });
-    return () => { alive = false; registerExport(null); };
-  }, [design, profile, height, bodyTone, photoUrl, withGarment, onError, onStats, registerExport]);
+    return () => { alive = false; };
+  }, [design, profile, height, bodyTone, photoUrl, withGarment, onError, onStats]);
 
   useEffect(() => {
     const current = handle.current; if (!current) return;
@@ -203,9 +194,7 @@ export default function AvatarStudio({ api, token, profiles, designs, design: ac
   const [status, setStatus] = useState('Add a clear portrait to personalize the face, or keep the sculpted mannequin face.');
   const [error, setError] = useState('');
   const [triangles, setTriangles] = useState(0);
-  const [exporting, setExporting] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const exportAction = useRef<(() => void) | null>(null);
   const sourceUrl = useRef('');
   const apiRef = useRef(api); apiRef.current = api;
   const profile = profiles.find(item => item.id === profileId) || profiles[0] || DEFAULT_PROFILE;
@@ -213,7 +202,6 @@ export default function AvatarStudio({ api, token, profiles, designs, design: ac
   const palette = colorProfile?.favorites?.length ? colorProfile.favorites : colorProfile?.colors?.slice(0, 8) || [];
   const onCanvasError = useCallback((text: string) => setError(text), []);
   const onStats = useCallback((count: number) => setTriangles(count), []);
-  const registerExport = useCallback((exporter: (() => void) | null) => { exportAction.current = exporter; }, []);
 
   useEffect(() => { if (!profiles.some(item => item.id === profileId)) setProfileId(profiles[0]?.id || ''); }, [profiles, profileId]);
   useEffect(() => { setDesign({ ...DEFAULT_DESIGN, ...activeDesign }); setDesignId(activeDesign?.id || ''); }, [activeDesign]);
@@ -257,12 +245,7 @@ export default function AvatarStudio({ api, token, profiles, designs, design: ac
     const selected = designs.find(item => item.id === id); if (selected) setDesign({ ...DEFAULT_DESIGN, ...selected });
   }
 
-  function download() {
-    if (!exportAction.current) { setError('The 3D model is still loading. Try again in a moment.'); return; }
-    setExporting(true); setError(''); exportAction.current(); setStatus('Your GLB download includes the current avatar, outfit geometry, colors and face texture.'); setTimeout(() => setExporting(false), 700);
-  }
-
-  const canvas = <AvatarCanvas design={design} profile={profile} height={clamp(Number(height) || 165, 80, 230)} bodyTone={bodyTone} photoUrl={photoUrl} withGarment={withGarment} view={view} autoRotate={autoRotate} onError={onCanvasError} onStats={onStats} registerExport={registerExport}/>;
+  const canvas = <AvatarCanvas design={design} profile={profile} height={clamp(Number(height) || 165, 80, 230)} bodyTone={bodyTone} photoUrl={photoUrl} withGarment={withGarment} view={view} autoRotate={autoRotate} onError={onCanvasError} onStats={onStats}/>;
   const webglFallback = error.includes('WebGL') && <div className="avatar-webgl-fallback" role="alert"><Mascot variant="avatar"/><strong>3D preview unavailable</strong><p>This browser could not start WebGL. Try a current browser with hardware acceleration enabled.</p></div>;
 
   if (!token) return <section className="fitting-room view">
@@ -279,7 +262,7 @@ export default function AvatarStudio({ api, token, profiles, designs, design: ac
         {canvas}{webglFallback}
         <div className="avatar-stage-note"><Rotate3D size={16}/> Drag to rotate · Scroll or pinch to zoom</div>
         <div className="avatar-view-controls" role="group" aria-label="Avatar view">{(['front', 'side', 'back'] as View[]).map(item => <button key={item} aria-pressed={view === item} onClick={() => { setView(item); setAutoRotate(false); }}>{item}</button>)}<button aria-pressed={autoRotate} onClick={() => setAutoRotate(current => !current)}><RotateCcw size={14}/> Auto-spin</button></div>
-        <div className="avatar-actions"><button className="secondary" aria-pressed={withGarment} onClick={() => setWithGarment(current => !current)}><Shirt size={16}/> {withGarment ? 'Hide outfit' : 'Show outfit'}</button><button className="primary" disabled={exporting} onClick={download}><Download size={17}/> {exporting ? 'Preparing GLB…' : 'Download 3D model'}</button></div>
+        <div className="avatar-actions"><button className="secondary" aria-pressed={withGarment} onClick={() => setWithGarment(current => !current)}><Shirt size={16}/> {withGarment ? 'Hide outfit' : 'Show outfit'}</button></div>
       </section>
       <aside className="fitting-controls">
         <section className="fitting-control"><div className="control-title"><span>01</span><div><h2>Add your photo</h2><p>Use a clear, front-facing portrait in even light.</p></div></div>
