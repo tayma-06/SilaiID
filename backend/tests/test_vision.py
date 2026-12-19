@@ -76,9 +76,25 @@ def test_prompt_and_schema_support_multi_color_patterns():
     parsed=GarmentAttributes.model_validate(multi)
     assert [color.name for color in parsed.main_colors]==['burgundy','orange']
     assert 'color_blocked' in str(GarmentAttributes.model_fields['visible_pattern'].annotation)
+    assert 'checkered' in str(GarmentAttributes.model_fields['visible_pattern'].annotation)
     from app.vision import PROMPT
     assert 'never collapse a second dominant color' in PROMPT
-    assert 'color_blocked' in PROMPT
+    assert 'color_blocked' in PROMPT and 'paisley' in PROMPT
+
+def test_second_dominant_color_is_added_for_split_garments(tmp_path):
+    from app.vision import augment_detected_colors
+    image=Image.new('RGB',(96,96),'#6b1f2a')
+    for x in range(48,96):
+        for y in range(96):
+            image.putpixel((x,y),(217,121,43))
+    path=tmp_path/'split.png';image.save(path)
+    attributes=GarmentAttributes.model_validate(dict(ATTRIBUTES,main_colors=[{'name':'burgundy','hex':'#6b1f2a'}],uncertain_fields=[]))
+    result=augment_detected_colors(attributes,path)
+    assert len(result.main_colors)==2
+    assert result.main_colors[0].name=='burgundy'
+    assert result.main_colors[1].name=='Possible second color'
+    assert any(item.field=='main_colors' for item in result.uncertain_fields)
+    assert augment_detected_colors(result,path)==result
 
 def test_local_missing_weights_is_honest(monkeypatch,tmp_path):
     monkeypatch.setenv('VISION_MODEL_DIR',str(tmp_path))

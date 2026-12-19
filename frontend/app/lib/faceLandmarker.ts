@@ -28,15 +28,26 @@ async function createLandmarker(): Promise<FaceLandmarkerTask> {
 }
 
 export async function detectFace(image: HTMLImageElement): Promise<NormalizedLandmark[]> {
-  if (!landmarker) {
-    landmarker = createLandmarker().catch(() => {
-      landmarker = null;
-      throw new Error('Face landmark model could not start. Check that the local MediaPipe assets are available.');
-    });
+  // MediaPipe's WASM runtime logs this informational line through console.error,
+  // including while the task is first created. Filter only that exact message.
+  const originalError = console.error;
+  console.error = (...args: Parameters<typeof console.error>) => {
+    if (typeof args[0] === 'string' && args[0].includes('Created TensorFlow Lite XNNPACK delegate for CPU.')) return;
+    originalError(...args);
+  };
+  try {
+    if (!landmarker) {
+      landmarker = createLandmarker().catch(() => {
+        landmarker = null;
+        throw new Error('Face landmark model could not start. Check that the local MediaPipe assets are available.');
+      });
+    }
+    const task = await landmarker;
+    const result = task.detect(image);
+    return result.faceLandmarks?.[0] ?? [];
+  } finally {
+    console.error = originalError;
   }
-  const task = await landmarker;
-  const result = task.detect(image);
-  return result.faceLandmarks?.[0] ?? [];
 }
 
 export function resetFaceLandmarker(): void {

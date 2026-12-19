@@ -33,6 +33,7 @@ class MakeupEffect(BaseModel):
     enabled: bool
     shade: str = Field(pattern=r'^#[0-9a-fA-F]{6}$')
     intensity: float = Field(ge=0, le=1)
+    finish: Literal['matte', 'satin', 'gloss'] = 'satin'
 
 
 class BeautyLookRequest(BaseModel):

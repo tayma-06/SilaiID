@@ -1,5 +1,5 @@
 import { SHADES } from './makeup';
-import type { Category, Point } from './makeup';
+import type { Category, Point, Undertone } from './makeup';
 
 export type Family = 'Spring' | 'Summer' | 'Autumn' | 'Winter';
 export type Subtype = 'Light Spring' | 'Warm Spring' | 'Bright Spring' | 'Light Summer' | 'Cool Summer' | 'Soft Summer' | 'Soft Autumn' | 'Warm Autumn' | 'Deep Autumn' | 'Deep Winter' | 'Cool Winter' | 'Bright Winter';
@@ -10,6 +10,13 @@ export const PALETTE_SOURCE = 'https://coloranalyzerquiz.com/seasonal-color-pale
 export const COLOR_CAVEAT = 'Seasonal palettes are styling frameworks, not scientific undertone or skin-tone classifications. Lighting, white balance and makeup affect how colors appear.';
 export const FAMILIES: Family[] = ['Spring', 'Summer', 'Autumn', 'Winter'];
 export const SUBTYPES: Subtype[] = ['Light Spring', 'Warm Spring', 'Bright Spring', 'Light Summer', 'Cool Summer', 'Soft Summer', 'Soft Autumn', 'Warm Autumn', 'Deep Autumn', 'Deep Winter', 'Cool Winter', 'Bright Winter'];
+
+export function paletteUndertone(subtype?: Subtype): Undertone | null {
+  if (!subtype) return null;
+  if (subtype.includes('Soft')) return 'neutral';
+  const family = PALETTES[subtype]?.family;
+  return family === 'Spring' || family === 'Autumn' ? 'warm' : family ? 'cool' : null;
+}
 
 export const PALETTES: Record<Subtype, PaletteDefinition> = {
   'Light Spring': {
@@ -153,8 +160,12 @@ export function suggestedShades(subtype: Subtype, category: Category, limit = 4)
   const palette = PALETTES[subtype];
   const candidates = palette.colors.filter(color => KEYWORDS[category].some(word => color.name.toLowerCase().includes(word)));
   const source = candidates.length >= 3 ? candidates : palette.colors;
+  const preferred = paletteUndertone(subtype);
   return SHADES[category]
-    .map(shade => ({ shade, score: Math.min(...source.map(color => distance(shade.hex, color.hex))) }))
+    .map(shade => ({
+      shade,
+      score: Math.min(...source.map(color => distance(shade.hex, color.hex))) + (preferred && shade.undertone !== preferred ? 24 : 0),
+    }))
     .sort((left, right) => left.score - right.score)
     .slice(0, limit)
     .map(item => ({ name: item.shade.name, hex: item.shade.hex }));

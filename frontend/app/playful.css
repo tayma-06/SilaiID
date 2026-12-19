@@ -487,3 +487,8 @@ hr { margin: 22px 0; border: 0; border-top: 1px solid var(--line) }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
   .studio-shortcut:hover, .design-card:hover, .new-card:hover, .primary:hover, .secondary:hover { transform: none }
 }
+
+.avatar-measurements { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 18px; padding: 12px 0; border-block: 1px solid var(--line) }
+.avatar-measurements dt { color: var(--muted); font-size: 10px; text-transform: capitalize }
+.avatar-measurements dd { margin: 5px 0 0; font-size: 15px; font-variant-numeric: tabular-nums }
+.avatar-measurements dd span { color: var(--muted); font-size: 10px }

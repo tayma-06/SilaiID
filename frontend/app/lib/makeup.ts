@@ -1,6 +1,10 @@
 export type Category = 'lipstick' | 'blush' | 'eyeshadow' | 'eyeliner' | 'highlighter' | 'contour';
 export type Point = { x: number; y: number; z?: number };
-export type Effect = { enabled: boolean; shade: string; intensity: number };
+export type Finish = 'matte' | 'satin' | 'gloss';
+export type Undertone = 'warm' | 'cool' | 'neutral' | 'olive';
+export type Shade = { name: string; hex: string; undertone: Undertone };
+export type Complexion = { undertone: Undertone; luminance: number; boost: number };
+export type Effect = { enabled: boolean; shade: string; intensity: number; finish: Finish };
 export type Effects = Record<Category, Effect>;
 
 export const CATEGORIES: Category[] = ['lipstick', 'blush', 'eyeshadow', 'eyeliner', 'highlighter', 'contour'];
@@ -14,60 +18,123 @@ export const LABELS: Record<Category, string> = {
   contour: 'Contour',
 };
 
-export const SHADES: Record<Category, { name: string; hex: string }[]> = {
+export const SHADES: Record<Category, Shade[]> = {
   lipstick: [
-    { name: 'Rosewood', hex: '#9b4943' },
-    { name: 'Brick', hex: '#b45b45' },
-    { name: 'Berry', hex: '#8d3b56' },
-    { name: 'Coral', hex: '#c96f5e' },
-    { name: 'Mauve', hex: '#a46d7a' },
-    { name: 'Cocoa', hex: '#7d4a42' },
+    { name: 'Rosewood', hex: '#9b4943', undertone: 'neutral' },
+    { name: 'Brick', hex: '#b45b45', undertone: 'warm' },
+    { name: 'Berry', hex: '#8d3b56', undertone: 'cool' },
+    { name: 'Coral', hex: '#c96f5e', undertone: 'warm' },
+    { name: 'Mauve', hex: '#a46d7a', undertone: 'cool' },
+    { name: 'Cocoa', hex: '#7d4a42', undertone: 'warm' },
+    { name: 'Terracotta', hex: '#b85c38', undertone: 'warm' },
+    { name: 'Plum wine', hex: '#6e2f45', undertone: 'cool' },
+    { name: 'Olive nude', hex: '#9d7a5f', undertone: 'olive' },
   ],
   blush: [
-    { name: 'Soft peach', hex: '#cfaaa1' },
-    { name: 'Pink veil', hex: '#d38fa0' },
-    { name: 'Apricot', hex: '#d9a77d' },
-    { name: 'Plum flush', hex: '#a9697d' },
-    { name: 'Warm rose', hex: '#bd7a72' },
+    { name: 'Soft peach', hex: '#cfaaa1', undertone: 'warm' },
+    { name: 'Pink veil', hex: '#d38fa0', undertone: 'cool' },
+    { name: 'Apricot', hex: '#d9a77d', undertone: 'warm' },
+    { name: 'Plum flush', hex: '#a9697d', undertone: 'cool' },
+    { name: 'Warm rose', hex: '#bd7a72', undertone: 'warm' },
+    { name: 'Olive bronze', hex: '#b08a62', undertone: 'olive' },
+    { name: 'Neutral clay', hex: '#b98d82', undertone: 'neutral' },
   ],
   eyeshadow: [
-    { name: 'Sage', hex: '#8d9fb7' },
-    { name: 'Bronze', hex: '#9a7355' },
-    { name: 'Taupe', hex: '#887b73' },
-    { name: 'Champagne', hex: '#d7be85' },
-    { name: 'Plum', hex: '#6d5772' },
-    { name: 'Cocoa', hex: '#5d4b45' },
+    { name: 'Sage', hex: '#8d9fb7', undertone: 'cool' },
+    { name: 'Bronze', hex: '#9a7355', undertone: 'warm' },
+    { name: 'Taupe', hex: '#887b73', undertone: 'neutral' },
+    { name: 'Champagne', hex: '#d7be85', undertone: 'warm' },
+    { name: 'Plum', hex: '#6d5772', undertone: 'cool' },
+    { name: 'Cocoa', hex: '#5d4b45', undertone: 'warm' },
+    { name: 'Olive smoke', hex: '#6f7452', undertone: 'olive' },
+    { name: 'Rose gold', hex: '#c08a7a', undertone: 'warm' },
   ],
   eyeliner: [
-    { name: 'Soft brown', hex: '#4a2f2a' },
-    { name: 'Espresso', hex: '#2e211f' },
-    { name: 'Charcoal', hex: '#2b2b2f' },
-    { name: 'Plum ink', hex: '#4a2b42' },
-    { name: 'Olive', hex: '#3f4430' },
-    { name: 'Navy', hex: '#26334d' },
+    { name: 'Soft brown', hex: '#4a2f2a', undertone: 'warm' },
+    { name: 'Espresso', hex: '#2e211f', undertone: 'neutral' },
+    { name: 'Charcoal', hex: '#2b2b2f', undertone: 'neutral' },
+    { name: 'Plum ink', hex: '#4a2b42', undertone: 'cool' },
+    { name: 'Olive', hex: '#3f4430', undertone: 'olive' },
+    { name: 'Navy', hex: '#26334d', undertone: 'cool' },
   ],
   highlighter: [
-    { name: 'Pearl', hex: '#f2e3cf' },
-    { name: 'Champagne', hex: '#e8cda4' },
-    { name: 'Rose glow', hex: '#e8c6c2' },
-    { name: 'Bronze glow', hex: '#c99b73' },
-    { name: 'Cool light', hex: '#dce3ea' },
+    { name: 'Pearl', hex: '#f2e3cf', undertone: 'neutral' },
+    { name: 'Champagne', hex: '#e8cda4', undertone: 'warm' },
+    { name: 'Rose glow', hex: '#e8c6c2', undertone: 'cool' },
+    { name: 'Bronze glow', hex: '#c99b73', undertone: 'warm' },
+    { name: 'Cool light', hex: '#dce3ea', undertone: 'cool' },
+    { name: 'Golden olive', hex: '#d6c38a', undertone: 'olive' },
   ],
   contour: [
-    { name: 'Warm taupe', hex: '#8a6b5a' },
-    { name: 'Cool shadow', hex: '#6d625f' },
-    { name: 'Cocoa', hex: '#6b4b3d' },
-    { name: 'Soft bronze', hex: '#9a7458' },
+    { name: 'Warm taupe', hex: '#8a6b5a', undertone: 'warm' },
+    { name: 'Cool shadow', hex: '#6d625f', undertone: 'cool' },
+    { name: 'Cocoa', hex: '#6b4b3d', undertone: 'warm' },
+    { name: 'Soft bronze', hex: '#9a7458', undertone: 'warm' },
+    { name: 'Neutral ash', hex: '#7a716c', undertone: 'neutral' },
   ],
 };
 
+export type ProductGuide = { product: string; finish: string; coverage: string; tool: string; tip: string; lookFor: string[] };
+
+const PRODUCT_BASE: Record<Category, Pick<ProductGuide, 'product' | 'coverage' | 'tool'>> = {
+  lipstick: { product: 'Lipstick, lip tint or gloss', coverage: 'Medium to full', tool: 'Lip brush or the bullet' },
+  blush: { product: 'Cheek colour', coverage: 'Sheer to medium', tool: 'Fluffy brush or damp sponge' },
+  eyeshadow: { product: 'Eyeshadow', coverage: 'Buildable', tool: 'Blending brush' },
+  eyeliner: { product: 'Eyeliner', coverage: 'Precise', tool: 'Fine liner brush' },
+  highlighter: { product: 'Highlighter or luminizer', coverage: 'Light-catching', tool: 'Fan brush or fingertips' },
+  contour: { product: 'Contour or bronzer', coverage: 'Sheer, buildable', tool: 'Angled brush' },
+};
+
+const FINISH_DETAIL: Record<Finish, Pick<ProductGuide, 'finish' | 'tip'>> = {
+  matte: { finish: 'Matte', tip: 'Use thin layers and blend the edges before adding more. Set with a light powder.' },
+  satin: { finish: 'Satin', tip: 'Satin catches light without looking wet. Build slowly with a clean brush.' },
+  gloss: { finish: 'Gloss', tip: 'Place product in the centre and press with fingertips for a soft shine.' },
+};
+
+const LOOK_FOR: Record<Category, Record<Finish, string[]>> = {
+  lipstick: {
+    matte: ['matte bullet', 'liquid lipstick', 'lip liner'],
+    satin: ['satin bullet', 'tinted balm', 'lip liner'],
+    gloss: ['lip gloss', 'gloss hybrid', 'lip liner'],
+  },
+  blush: {
+    matte: ['powder blush', 'matte cream blush'],
+    satin: ['cream-to-powder blush', 'satin powder blush'],
+    gloss: ['cream blush', 'cheek tint'],
+  },
+  eyeshadow: {
+    matte: ['matte pressed shadow', 'eyeshadow primer'],
+    satin: ['satin shimmer shadow', 'flat shader brush'],
+    gloss: ['cream shadow', 'eye gloss'],
+  },
+  eyeliner: {
+    matte: ['pencil liner', 'gel liner'],
+    satin: ['gel liner', 'kohl pencil'],
+    gloss: ['liquid liner', 'vinyl liner'],
+  },
+  highlighter: {
+    matte: ['liquid luminizer', 'mixing medium'],
+    satin: ['powder highlighter', 'satin cream'],
+    gloss: ['cream highlighter', 'highlighting balm'],
+  },
+  contour: {
+    matte: ['matte contour stick', 'contour powder'],
+    satin: ['satin bronzer', 'cream bronzer'],
+    gloss: ['cream bronzer', 'glow bronzer'],
+  },
+};
+
+export function productGuide(category: Category, finish: Finish): ProductGuide {
+  return { ...PRODUCT_BASE[category], ...FINISH_DETAIL[finish], lookFor: LOOK_FOR[category][finish] };
+}
+
 export const DEFAULT_EFFECTS: Effects = {
-  lipstick: { enabled: false, shade: SHADES.lipstick[0].hex, intensity: 0.65 },
-  blush: { enabled: false, shade: SHADES.blush[0].hex, intensity: 0.45 },
-  eyeshadow: { enabled: false, shade: SHADES.eyeshadow[0].hex, intensity: 0.55 },
-  eyeliner: { enabled: false, shade: SHADES.eyeliner[0].hex, intensity: 0.6 },
-  highlighter: { enabled: false, shade: SHADES.highlighter[0].hex, intensity: 0.35 },
-  contour: { enabled: false, shade: SHADES.contour[0].hex, intensity: 0.3 },
+  lipstick: { enabled: false, shade: SHADES.lipstick[0].hex, intensity: 0.8, finish: 'satin' },
+  blush: { enabled: false, shade: SHADES.blush[0].hex, intensity: 0.62, finish: 'matte' },
+  eyeshadow: { enabled: false, shade: SHADES.eyeshadow[0].hex, intensity: 0.72, finish: 'satin' },
+  eyeliner: { enabled: false, shade: SHADES.eyeliner[0].hex, intensity: 0.78, finish: 'matte' },
+  highlighter: { enabled: false, shade: SHADES.highlighter[0].hex, intensity: 0.52, finish: 'gloss' },
+  contour: { enabled: false, shade: SHADES.contour[0].hex, intensity: 0.46, finish: 'matte' },
 };
 
 // Follow the contours in MediaPipe's FACE_LANDMARKS_LIPS and upper eye connections.
@@ -116,16 +183,18 @@ function lidBand(points: Point[], lid: number[], brow: number[], width: number, 
 }
 
 export function landmarkRegions(points: Point[], width: number, height: number): Regions {
-  const leftCenter = scaled(at(points, 118), width, height);
-  const rightCenter = scaled(at(points, 347), width, height);
+  const leftCheek = scaled(at(points, 205), width, height);
+  const rightCheek = scaled(at(points, 425), width, height);
+  const leftBone = scaled(at(points, 50), width, height);
+  const rightBone = scaled(at(points, 280), width, height);
   const leftRadius = distance(scaled(at(points, 117), width, height), scaled(at(points, 119), width, height)) || width * 0.045;
   const rightRadius = distance(scaled(at(points, 346), width, height), scaled(at(points, 348), width, height)) || width * 0.045;
   return {
     lips: chain(points, LIPS, width, height),
     mouth: chain(points, INNER_LIPS, width, height),
     blush: {
-      left: { x: leftCenter?.x ?? width * 0.32, y: leftCenter?.y ?? height * 0.58, rx: leftRadius * 1.25, ry: leftRadius * 0.75 },
-      right: { x: rightCenter?.x ?? width * 0.68, y: rightCenter?.y ?? height * 0.58, rx: rightRadius * 1.25, ry: rightRadius * 0.75 },
+      left: { x: leftCheek?.x ?? width * 0.34, y: leftCheek?.y ?? height * 0.56, rx: leftRadius * 0.95, ry: leftRadius * 0.62 },
+      right: { x: rightCheek?.x ?? width * 0.66, y: rightCheek?.y ?? height * 0.56, rx: rightRadius * 0.95, ry: rightRadius * 0.62 },
     },
     eyeshadow: {
       left: lidBand(points, LEFT_LID, LEFT_BROW, width, height),
@@ -136,16 +205,49 @@ export function landmarkRegions(points: Point[], width: number, height: number):
       right: chain(points, RIGHT_LID, width, height),
     },
     highlighter: {
-      left: { x: (leftCenter?.x ?? width * 0.32) - leftRadius * 0.15, y: (leftCenter?.y ?? height * 0.58) - leftRadius * 0.85, rx: leftRadius * 1.1, ry: leftRadius * 0.42, rotation: -0.15 },
-      right: { x: (rightCenter?.x ?? width * 0.68) + rightRadius * 0.15, y: (rightCenter?.y ?? height * 0.58) - rightRadius * 0.85, rx: rightRadius * 1.1, ry: rightRadius * 0.42, rotation: 0.15 },
+      left: { x: leftBone?.x ?? width * 0.33, y: (leftBone?.y ?? height * 0.5) - leftRadius * 0.08, rx: leftRadius * 0.9, ry: leftRadius * 0.35, rotation: -0.15 },
+      right: { x: rightBone?.x ?? width * 0.67, y: (rightBone?.y ?? height * 0.5) - rightRadius * 0.08, rx: rightRadius * 0.9, ry: rightRadius * 0.35, rotation: 0.15 },
       nose: chain(points, [168, 6, 197, 195, 5, 4, 1, 2], width, height),
     },
     contour: {
-      left: { x: (leftCenter?.x ?? width * 0.32) - leftRadius * 0.65, y: (leftCenter?.y ?? height * 0.58) + leftRadius * 0.25, rx: leftRadius * 0.85, ry: leftRadius * 1.55, rotation: -0.25 },
-      right: { x: (rightCenter?.x ?? width * 0.68) + rightRadius * 0.65, y: (rightCenter?.y ?? height * 0.58) + rightRadius * 0.25, rx: rightRadius * 0.85, ry: rightRadius * 1.55, rotation: 0.25 },
+      left: { x: (leftCheek?.x ?? width * 0.34) - leftRadius * 0.55, y: (leftCheek?.y ?? height * 0.56) + leftRadius * 0.15, rx: leftRadius * 0.72, ry: leftRadius * 1.25, rotation: -0.2 },
+      right: { x: (rightCheek?.x ?? width * 0.66) + rightRadius * 0.55, y: (rightCheek?.y ?? height * 0.56) + rightRadius * 0.15, rx: rightRadius * 0.72, ry: rightRadius * 1.25, rotation: 0.2 },
       jaw: chain(points, [234, 93, 132, 58, 172, 136, 150, 149, 176, 152, 377, 400, 378, 379, 365, 397, 288, 361, 323, 454], width, height),
     },
   };
+}
+
+export function estimateComplexion(ctx: CanvasRenderingContext2D, points: Point[], width: number, height: number): Complexion | null {
+  if (typeof ctx.getImageData !== 'function') return null;
+  const radius = Math.max(2, Math.round(width * .006));
+  const pixels: [number, number, number][] = [];
+  for (const index of [205, 425, 10, 152]) {
+    const point = scaled(at(points, index), width, height);
+    if (!point) continue;
+    const x = Math.round(Math.min(width - 1, Math.max(0, point.x)));
+    const y = Math.round(Math.min(height - 1, Math.max(0, point.y)));
+    const left = Math.max(0, x - radius), top = Math.max(0, y - radius);
+    const size = Math.max(1, Math.min(radius * 2 + 1, width - left, height - top));
+    try {
+      const data = ctx.getImageData(left, top, size, size).data;
+      for (let offset = 0; offset < data.length; offset += 4) {
+        if (data[offset + 3] < 128) continue;
+        const value = .299 * data[offset] + .587 * data[offset + 1] + .114 * data[offset + 2];
+        if (value < 25 || value > 250) continue;
+        pixels.push([data[offset], data[offset + 1], data[offset + 2]]);
+      }
+    } catch {
+      return null;
+    }
+  }
+  if (!pixels.length) return null;
+  const channel = (index: number) => pixels.reduce((sum, pixel) => sum + pixel[index], 0) / pixels.length;
+  const r = channel(0), g = channel(1), b = channel(2);
+  const luminance = .299 * r + .587 * g + .114 * b;
+  const warmth = r - b;
+  const undertone: Undertone = g > r * .72 && b < r * .58 ? 'olive' : warmth > 42 ? 'warm' : warmth < 18 ? 'cool' : 'neutral';
+  const boost = Math.min(1.35, Math.max(.9, 1 + (180 - luminance) / 255 * .5));
+  return { undertone, luminance: Math.round(luminance), boost: Math.round(boost * 100) / 100 };
 }
 
 function traceContour(ctx: CanvasRenderingContext2D, points: Point[]): void {
@@ -213,13 +315,17 @@ export function drawMakeup(
   width: number,
   height: number,
   showMakeup = true,
-): void {
+): Complexion | null {
   ctx.clearRect(0, 0, width, height);
   ctx.drawImage(image, 0, 0, width, height);
-  if (!showMakeup || landmarks.length < 400) return;
+  if (!showMakeup || landmarks.length < 400) return null;
 
   const regions = landmarkRegions(landmarks, width, height);
-  withEffect(ctx, effects.contour, 0.34, 'multiply', () => {
+  const complexion = estimateComplexion(ctx, landmarks, width, height);
+  const boost = complexion?.boost ?? 1;
+  const apply = (effect: Effect, factor: number, composite: GlobalCompositeOperation, draw: () => void): void =>
+    withEffect(ctx, effect, factor * boost, composite, draw);
+  apply(effects.contour, 0.52, 'multiply', () => {
     ctx.filter = `blur(${Math.max(3, width * 0.014)}px)`;
     paintEllipse(ctx, regions.contour.left, effects.contour.shade);
     paintEllipse(ctx, regions.contour.right, effects.contour.shade);
@@ -232,13 +338,13 @@ export function drawMakeup(
     }
   });
 
-  withEffect(ctx, effects.blush, 0.4, 'multiply', () => {
+  apply(effects.blush, 0.62, 'multiply', () => {
     ctx.filter = `blur(${Math.max(2, width * 0.012)}px)`;
     paintEllipse(ctx, regions.blush.left, effects.blush.shade);
     paintEllipse(ctx, regions.blush.right, effects.blush.shade);
   });
 
-  withEffect(ctx, effects.highlighter, 0.5, 'screen', () => {
+  apply(effects.highlighter, 0.72, 'screen', () => {
     ctx.filter = `blur(${Math.max(2, width * 0.01)}px)`;
     paintEllipse(ctx, regions.highlighter.left, effects.highlighter.shade, 0.35);
     paintEllipse(ctx, regions.highlighter.right, effects.highlighter.shade, 0.35);
@@ -251,49 +357,73 @@ export function drawMakeup(
     }
   });
 
-  withEffect(ctx, effects.eyeshadow, 0.5, 'multiply', () => {
+  apply(effects.eyeshadow, 0.76, 'multiply', () => {
     ctx.filter = `blur(${Math.max(1, width * 0.005)}px)`;
     fillPolygon(ctx, regions.eyeshadow.left);
     fillPolygon(ctx, regions.eyeshadow.right);
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha *= 0.4;
+    ctx.globalAlpha *= effects.eyeshadow.finish === 'gloss' ? .55 : effects.eyeshadow.finish === 'satin' ? .35 : .12;
     fillPolygon(ctx, regions.eyeshadow.left);
     fillPolygon(ctx, regions.eyeshadow.right);
   });
 
-  withEffect(ctx, effects.eyeliner, 0.82, 'source-over', () => {
-    ctx.filter = `blur(${Math.max(0.4, width * 0.0008)}px)`;
+  apply(effects.eyeliner, 0.95, 'source-over', () => {
+    ctx.filter = `blur(${Math.max(0.2, width * 0.0004)}px)`;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(1, width * 0.0032);
-    for (const lid of [regions.eyeliner.left, regions.eyeliner.right]) {
-      if (lid.length < 2) continue;
-      ctx.beginPath();
-      ctx.moveTo(lid[0].x, lid[0].y);
-      for (const point of lid.slice(1)) ctx.lineTo(point.x, point.y);
-      ctx.stroke();
+    ctx.lineWidth = Math.max(1.2, width * 0.0024);
+    const strokeLids = () => {
+      for (const [lid, side] of [[regions.eyeliner.left, -1], [regions.eyeliner.right, 1]] as const) {
+        if (lid.length < 2) continue;
+        ctx.beginPath();
+        ctx.moveTo(lid[0].x, lid[0].y);
+        for (const point of lid.slice(1)) ctx.lineTo(point.x, point.y);
+        ctx.stroke();
+        const outer = side < 0 ? lid[0] : lid[lid.length - 1];
+        ctx.beginPath();
+        ctx.moveTo(outer.x, outer.y);
+        ctx.lineTo(outer.x + side * width * 0.01, outer.y - height * 0.005);
+        ctx.stroke();
+      }
+    };
+    strokeLids();
+    if (effects.eyeliner.finish !== 'matte') {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha *= effects.eyeliner.finish === 'gloss' ? .5 : .24;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth *= .35;
+      strokeLids();
     }
   });
 
-  withEffect(ctx, effects.lipstick, 0.64, 'multiply', () => {
-    ctx.filter = `blur(${Math.max(0.5, width * 0.0015)}px)`;
+  const fillLips = () => {
     ctx.beginPath();
     traceContour(ctx, regions.lips);
     traceContour(ctx, regions.mouth);
     ctx.fill('evenodd');
+  };
+  apply(effects.lipstick, 0.68, 'color', () => {
+    ctx.filter = `blur(${Math.max(0.35, width * 0.001)}px)`;
+    fillLips();
+  });
+  apply(effects.lipstick, 0.3, 'multiply', () => {
+    ctx.filter = `blur(${Math.max(0.35, width * 0.001)}px)`;
+    fillLips();
   });
 
   const mouthCenter = average(regions.mouth);
   const lowerLip = mouthCenter ? average(regions.lips.filter(point => point.y > mouthCenter.y)) : null;
-  if (effects.lipstick.enabled && lowerLip) {
+  const shine = effects.lipstick.finish === 'gloss' ? .45 : effects.lipstick.finish === 'satin' ? .22 : 0;
+  if (effects.lipstick.enabled && lowerLip && shine > 0) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = Math.min(0.32, effects.lipstick.intensity * 0.4);
+    ctx.globalAlpha = Math.min(0.42, effects.lipstick.intensity * boost * shine);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.ellipse(lowerLip.x, lowerLip.y, width * 0.012, height * 0.004, 0, 0, Math.PI * 2);
+    ctx.ellipse(lowerLip.x, lowerLip.y + height * 0.002, width * 0.008, height * 0.0028, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
   ctx.filter = 'none';
+  return complexion;
 }

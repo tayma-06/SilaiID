@@ -121,7 +121,7 @@ Playwright specs are in `frontend/e2e/` and run with `npm run test:e2e` when the
 3. `GEMINI_API_KEY` or `VISION_API_KEY`
 4. `OPENAI_API_KEY`
 
-Set `VISION_PROVIDER=hosted`, one of those keys, and `CORS_ORIGINS` to the Vercel origin. `VISION_REMOTE_MODEL` is applied only to Gemini. See [docs/applink/APPLINK_ENV_TEMPLATE.md](docs/applink/APPLINK_ENV_TEMPLATE.md).
+Set `VISION_PROVIDER=hosted`, one of those keys, and `CORS_ORIGINS` to the Vercel origin. `VISION_REMOTE_MODEL` is applied only to Gemini. See [docs/applink/APPLINK_ENV_TEMPLATE.md](docs/applink/APPLINK_ENV_TEMPLATE.md). A free Render instance sleeps after inactivity; the first request can return `502` for roughly 30-60 seconds while it wakes. Retry before treating it as an outage.
 
 ### Vercel
 

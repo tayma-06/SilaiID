@@ -3,7 +3,7 @@ import {afterEach,expect,test,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import BeautyStudio from '../app/components/BeautyStudio';
 import {detectFace} from '../app/lib/faceLandmarker';
-import {DEFAULT_EFFECTS,drawMakeup,landmarkRegions} from '../app/lib/makeup';
+import {DEFAULT_EFFECTS,drawMakeup,estimateComplexion,landmarkRegions,productGuide} from '../app/lib/makeup';
 import sample from '../app/lib/samplePortrait.json';
 
 test('lipstick follows the sample mouth and eyeshadow stays above both eyes',()=>{
@@ -41,7 +41,7 @@ afterEach(()=>{
 
 test('makeup renderer paints only with sufficient landmarks and an enabled effect',()=>{
  const ctx=context();
- const effects={...DEFAULT_EFFECTS,lipstick:{enabled:true,shade:'#9b4943',intensity:0.8}};
+ const effects={...DEFAULT_EFFECTS,lipstick:{enabled:true,shade:'#9b4943',intensity:0.8,finish:'gloss' as const}};
  drawMakeup(ctx as unknown as CanvasRenderingContext2D,{} as CanvasImageSource,facePoints(),effects,400,500,true);
  expect(ctx.drawImage).toHaveBeenCalledTimes(1);
  expect(ctx.fill).toHaveBeenCalled();
@@ -52,12 +52,32 @@ test('makeup renderer paints only with sufficient landmarks and an enabled effec
  expect(ctx.fill).toHaveBeenCalledTimes(filled);
 });
 
+test('product guidance follows the selected category and finish',()=>{
+ expect(productGuide('lipstick','gloss').finish).toBe('Gloss');
+ expect(productGuide('contour','matte').finish).toBe('Matte');
+ expect(productGuide('blush','satin').tool).toContain('brush');
+ expect(productGuide('lipstick','gloss').lookFor).toContain('lip gloss');
+});
+
+test('complexion estimate reads skin pixels, classifies undertone and boosts deeper tones',()=>{
+ const ctxFor=(pixel:[number,number,number,number])=>({
+  getImageData:vi.fn(()=>({data:new Uint8ClampedArray(Array.from({length:25},()=>pixel).flat())})),
+ } as unknown as CanvasRenderingContext2D);
+ const points=facePoints();
+ expect(estimateComplexion(ctxFor([180,110,100,255]),points,400,500)?.undertone).toBe('warm');
+ expect(estimateComplexion(ctxFor([150,140,160,255]),points,400,500)?.undertone).toBe('cool');
+ expect(estimateComplexion(ctxFor([150,140,80,255]),points,400,500)?.undertone).toBe('olive');
+ const deep=estimateComplexion(ctxFor([90,55,40,255]),points,400,500)!;
+ const light=estimateComplexion(ctxFor([230,190,170,255]),points,400,500)!;
+ expect(deep.boost).toBeGreaterThan(light.boost);
+});
+
 test('eyeliner, highlighter and contour use landmark paths and blended gradients',()=>{
  const ctx=context();
  const effects={...DEFAULT_EFFECTS,
-  eyeliner:{enabled:true,shade:'#2e211f',intensity:0.7},
-  highlighter:{enabled:true,shade:'#f2e3cf',intensity:0.5},
-  contour:{enabled:true,shade:'#8a6b5a',intensity:0.4}};
+  eyeliner:{enabled:true,shade:'#2e211f',intensity:0.7,finish:'matte' as const},
+  highlighter:{enabled:true,shade:'#f2e3cf',intensity:0.5,finish:'gloss' as const},
+  contour:{enabled:true,shade:'#8a6b5a',intensity:0.4,finish:'matte' as const}};
  drawMakeup(ctx as unknown as CanvasRenderingContext2D,{} as CanvasImageSource,facePoints(),effects,400,500,true);
  expect(ctx.stroke).toHaveBeenCalled();
  expect(ctx.createRadialGradient).toHaveBeenCalled();
@@ -90,7 +110,7 @@ test('beauty studio uploads a selfie, detects landmarks, toggles before/after an
  await screen.findByText(/478 facial landmarks detected on this device/);
  expect(detectFace).toHaveBeenCalledTimes(1);
  fireEvent.click(screen.getByRole('button',{name:'Lipstick shade Rosewood'}));
- expect((screen.getByLabelText('Lipstick intensity') as HTMLInputElement).value).toBe('65');
+ expect((screen.getByLabelText('Lipstick intensity') as HTMLInputElement).value).toBe('80');
  fireEvent.click(screen.getByRole('button',{name:/Before/}));
  const beforeFills=ctx.fill.mock.calls.length;
  fireEvent.click(screen.getByRole('button',{name:'After'}));

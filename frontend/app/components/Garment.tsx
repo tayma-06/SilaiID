@@ -15,7 +15,7 @@ export default function Garment({ design, small = false }: Props) {
   const prefix = useId().replace(/[^a-z0-9_-]/gi, '');
   const id = (name: string) => `${prefix}-${name}`;
   const paint = (name: string) => `url(#${id(name)})`;
-  const { garment, neckline, color = '#a6b7a5', sleeves, silhouette, sleeve_style: style, pattern, decoration = [] } = design;
+  const { garment, neckline, color = '#a6b7a5', accent_color: accent = '', sleeves, silhouette, sleeve_style: style, pattern, decoration = [] } = design;
   const embroidered = pattern === 'Embroidery' || decoration.includes('embroidery');
   const lace = decoration.includes('lace');
   const print = pattern === 'Plain' && decoration.includes('print') ? 'Floral' : pattern;
@@ -34,7 +34,7 @@ export default function Garment({ design, small = false }: Props) {
     : garment === 'Top'
       ? silhouette === 'Straight' ? 60 : silhouette === 'Flared' ? 112 : 86
       : silhouette === 'Straight' ? 68 : silhouette === 'Flared' ? 139 : 101;
-  const waist = garment === 'Dress' ? 122 : garment === 'Top' ? 108 : silhouette === 'Straight' ? 120 : 132;
+  const waist = garment === 'Dress' ? 112 : garment === 'Top' ? 104 : silhouette === 'Straight' ? 120 : 128;
   const sleeveless = sleeves === 'Sleeveless';
   const shoulder = sleeveless ? 132 : 115;
   const armhole = sleeveless ? 149 : 131;
@@ -47,9 +47,9 @@ export default function Garment({ design, small = false }: Props) {
     Q${armhole} 96 ${shoulder} 74 Z`;
 
   // The cuff is perpendicular to the hanging sleeve. Its local origin is the shoulder.
-  const length = sleeves === 'Short' ? 75 : sleeves === 'Full' ? 202 : 153;
+  const length = sleeves === 'Short' ? 70 : sleeves === 'Full' ? 195 : 132;
   const gathered = style === 'Gathered' || style === 'Puff';
-  const cuff = style === 'Bell' ? 31 : gathered ? 13 : sleeves === 'Short' ? 19 : 16;
+  const cuff = style === 'Bell' ? 29 : gathered ? 12 : sleeves === 'Short' ? 17 : 14;
   const top = style === 'Puff' ? 'C-24 -7 -33 24 -24 48' : 'Q-15 11 -15 48';
   const sleeve = `M0 0 ${top} ${gathered
     ? `Q-30 ${length - 14} -10 ${length - 10} V${length} h26 v-10 Q39 ${length - 20} 26 48`
@@ -92,6 +92,11 @@ export default function Garment({ design, small = false }: Props) {
           <path fill={silk} d="M0 -3 Q-8 -3 -5 -8 Q-3 -8 -2 -6 Q-3 -11 0 -11 Q3 -11 2 -6 Q3 -8 5 -8 Q8 -3 0 -3Z" />
           <circle cy="-5.5" r="1.3" />
         </g>
+        <g id={id('flower')} fill={silk}>
+          <circle cx="0" cy="-3" r="1.8" /><circle cx="2.8" cy="-.9" r="1.8" />
+          <circle cx="1.8" cy="2.4" r="1.8" /><circle cx="-1.8" cy="2.4" r="1.8" />
+          <circle cx="-2.8" cy="-.9" r="1.8" /><circle r="1" fill={gold} />
+        </g>
         <g id={id('vine')} fill={gold}>
           <path d="M0 0 C-17 -11 17 -18 0 -32 M3 -16 Q-10 -18 -8 -28 M-3 -8 Q6 -6 10 -15" stroke={gold} fill="none" />
           <path d="M1 -2 Q4 -7 11 -6 Q8 -2 1 -2 M-4 -9 Q-11 -7 -10 -14 Q-5 -13 -4 -9 M-4 -18 Q-5 -24 1 -26 Q2 -20 -4 -18 M3 -22 Q6 -30 11 -29 Q10 -22 3 -22" />
@@ -105,15 +110,15 @@ export default function Garment({ design, small = false }: Props) {
             <path d="M17 6 L28 22 17 38 6 22 Z M17 15 L22 22 17 29 12 22Z M0 0 L6 8 12 0 M22 44 L28 36 34 44" fill="none" stroke={silk} opacity=".8" />
           ) : print === 'Floral' ? (
             <g>
-              <use href={'#' + id('sprig')} transform="translate(10 13) rotate(-25)" />
-              <use href={'#' + id('sprig')} transform="translate(26 36) rotate(20) scale(.72)" />
+              <use href={'#' + id('flower')} transform="translate(9 12) rotate(-18) scale(.72)" />
+              <use href={'#' + id('flower')} transform="translate(25 33) rotate(24) scale(.52)" />
             </g>
           ) : (
             <path d="M8 8 l1.5 3 -1.5 3 -1.5 -3Z M25 30 l1.5 3 -1.5 3 -1.5 -3Z" fill={silk} opacity=".85" />
           )}
         </pattern>
         <clipPath id={id('bodice')}><path d={body} /></clipPath>
-        <g id={id('sleeve')} transform="translate(115 74) rotate(18)">
+        <g id={id('sleeve')} transform="translate(115 74) rotate(12)">
           {fabric(sleeve)}
           <path d={`M-5 8 Q-9 25 -3 ${length - 12} L1 32 Z M19 35 L11 ${length - 10} L17 ${length / 2} Z`} fill={ink} opacity=".11" />
           {trim(`M${4 - cuff} ${length - 4} h${2 * cuff - 2}`)}
@@ -141,8 +146,11 @@ export default function Garment({ design, small = false }: Props) {
       <path d={`${neck} Q180 54 ${edge} 62Z`} fill={ink} opacity=".45" />
       {fabric(body)}
       <g clipPath={paint('bodice')}>
+        {accent && <path d="M180 0 H360 V460 H180 Z" fill={accent} opacity=".62" />}
         <use href={'#' + id('pleats')} />
         <use href={'#' + id('pleats')} transform="translate(360 0) scale(-1 1)" />
+        <path d={`M${180 - waist} 192 Q180 204 ${180 + waist} 192 L${180 + waist} 200 Q180 212 ${180 - waist} 200 Z`} fill={gold} opacity=".42" />
+        <path d={`M${180 - waist} 192 Q180 204 ${180 + waist} 192`} fill="none" stroke={silk} strokeWidth="1.2" opacity=".7" />
         {embroidered && <>
           <path d={neck} fill="none" stroke={gold} strokeWidth="20" opacity=".28" />
           <path d={neck} fill="none" stroke={silk} strokeWidth="16" strokeDasharray="1 4" strokeLinecap="butt" />

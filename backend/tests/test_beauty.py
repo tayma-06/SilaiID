@@ -36,12 +36,12 @@ def landmarks():
 
 def effects():
     return {
-        'lipstick': {'enabled': True, 'shade': '#9b4943', 'intensity': 0.7},
-        'blush': {'enabled': True, 'shade': '#cfaaa1', 'intensity': 0.4},
-        'eyeshadow': {'enabled': False, 'shade': '#8d9fb7', 'intensity': 0.3},
-        'eyeliner': {'enabled': False, 'shade': '#2e211f', 'intensity': 0.6},
-        'highlighter': {'enabled': False, 'shade': '#f2e3cf', 'intensity': 0.35},
-        'contour': {'enabled': False, 'shade': '#8a6b5a', 'intensity': 0.3},
+        'lipstick': {'enabled': True, 'shade': '#9b4943', 'intensity': 0.7, 'finish': 'gloss'},
+        'blush': {'enabled': True, 'shade': '#cfaaa1', 'intensity': 0.4, 'finish': 'matte'},
+        'eyeshadow': {'enabled': False, 'shade': '#8d9fb7', 'intensity': 0.3, 'finish': 'satin'},
+        'eyeliner': {'enabled': False, 'shade': '#2e211f', 'intensity': 0.6, 'finish': 'matte'},
+        'highlighter': {'enabled': False, 'shade': '#f2e3cf', 'intensity': 0.35, 'finish': 'gloss'},
+        'contour': {'enabled': False, 'shade': '#8a6b5a', 'intensity': 0.3, 'finish': 'matte'},
     }
 
 
@@ -83,7 +83,7 @@ def test_look_persists_real_landmarks_and_owner_can_delete():
     look = created.json()
     assert look['landmark_provider'] == 'MediaPipe Face Landmarker'
     assert len(look['landmarks']) == 478
-    assert look['effects']['lipstick'] == {'enabled': True, 'shade': '#9b4943', 'intensity': 0.7}
+    assert look['effects']['lipstick'] == {'enabled': True, 'shade': '#9b4943', 'intensity': 0.7, 'finish': 'gloss'}
     preview_path = UPLOADS / 'beauty' / 'previews' / look['preview_key']
     assert preview_path.is_file()
     preview = client.get(f"/api/v1/beauty/looks/{look['id']}/image", headers=owner)

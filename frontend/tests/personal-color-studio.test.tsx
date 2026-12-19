@@ -2,7 +2,7 @@ import {afterEach,expect,test,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import PersonalColorStudio from '../app/components/PersonalColorStudio';
 import {SHADES} from '../app/lib/makeup';
-import {FAMILIES,PALETTES,SUBTYPES,comparisonPair,drawDrape,suggestedShades} from '../app/lib/personalColor';
+import {FAMILIES,PALETTES,SUBTYPES,comparisonPair,drawDrape,paletteUndertone,suggestedShades} from '../app/lib/personalColor';
 import {detectFace} from '../app/lib/faceLandmarker';
 
 function facePoints(): {x:number;y:number;z:number}[] {
@@ -40,6 +40,9 @@ test('twelve documented palettes contain valid colors and real makeup suggestion
   expect(suggestions.every(suggestion=>SHADES[category].some(shade=>shade.hex===suggestion.hex))).toBe(true);
  }
  expect(comparisonPair('warm-cool').label).toMatch(/Warmer/);
+ expect(paletteUndertone('Warm Autumn')).toBe('warm');
+ expect(paletteUndertone('Cool Winter')).toBe('cool');
+ expect(paletteUndertone('Soft Summer')).toBe('neutral');
 });
 
 test('drape renderer preserves the face and draws a second color only in comparison mode',()=>{

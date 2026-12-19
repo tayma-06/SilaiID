@@ -16,13 +16,14 @@ def test_end_to_end_snapshot_and_permissions():
     values=dict(name='My fit',unit='in',fit='Comfortable',bust=36,waist=30,hip=39,shoulder=15,sleeve=22,length=42,approved=True)
     m=client.post('/api/v1/profiles',json=values,headers=owner).json()
     assert m['bust']==91.44 and m['unit']=='cm'
-    design={'name':'Sage dress','garment':'Dress','notes':'Keep a <soft> finish & comfortable fit.'}
+    design={'name':'Sage dress','garment':'Dress','accent_color':'#6b1f2a','notes':'Keep a <soft> finish & comfortable fit.'}
     d=client.post('/api/v1/designs',json=design,headers=owner).json(); id=d['id']
     assert client.get(f'/api/v1/designs/{id}/brief.pdf',headers=owner).status_code==409
     assert client.post(f'/api/v1/designs/{id}/confirm',json={'measurement_id':m['id'],'approved':True},headers=other).status_code==404
     confirmed=client.post(f'/api/v1/designs/{id}/confirm',json={'measurement_id':m['id'],'approved':True},headers=owner).json()
     assert confirmed['versions'][0]['measurements']['bust']==91.44
     assert confirmed['versions'][0]['garment']=='Dress'
+    assert confirmed['versions'][0]['accent_color']=='#6b1f2a'
     client.post('/api/v1/profiles',json=dict(values,bust=38),headers=owner)
     client.patch(f'/api/v1/designs/{id}',json=dict(design,neckline='V-neck'),headers=owner)
     old=client.get(f'/api/v1/designs/{id}/brief.pdf?version=1',headers=owner)

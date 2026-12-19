@@ -376,7 +376,14 @@ export default function App() {
       setProfiles(p.reverse());
       setFeedback(f.reverse());
       setNotifications(n.reverse());
-      if (p.length) setProfileId(p[0].id);
+      if (p.length) {
+        setProfileId(p[0].id);
+        setMeasurement((current) =>
+          measures.some((key) => current[key] !== "" && current[key] != null)
+            ? current
+            : { ...p[0], approved: false },
+        );
+      }
     } catch (e) {
       tell(e);
     }

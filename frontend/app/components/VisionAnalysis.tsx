@@ -16,7 +16,7 @@ const options:Record<string,string[]>={
  neckline:['round','v_neck','square','boat','collar','other','unknown','not_visible'],
  sleeve_length:['sleeveless','short','three_quarter','full','other','unknown','not_visible'],
  sleeve_style:['straight','bell','puff','gathered','other','unknown','not_visible'],
- visible_pattern:['solid','floral','geometric','striped','color_blocked','other','unknown','not_visible']
+ visible_pattern:['solid','floral','geometric','striped','checkered','polka_dot','paisley','color_blocked','abstract','other','unknown','not_visible']
 };
 const decor=['embroidery','lace','print','plain','other','unknown','not_visible'];
 const label=(s:string)=>s.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
@@ -43,11 +43,11 @@ export default function VisionAnalysis({inspirationId,api,onApply}:{inspirationI
    const review=await api(`/inspirations/${inspirationId}/analyses/${job.id}/review`,'POST',{attributes:draft,approved});
    const fields:Record<string,unknown>={analysis_review_id:review.id,decoration:draft.decoration,
      sleeve_style:({straight:'Straight',bell:'Bell',puff:'Puff',gathered:'Gathered',other:'Other',unknown:'Unknown',not_visible:'Not visible'} as Record<string,string>)[draft.sleeve_style]};
-    const maps:Record<string,Record<string,string>>={garment:{kameez:'Kameez',kurti:'Kurti',dress:'Dress',top:'Top',saree:'Other',pants:'Other',other:'Other'},silhouette:{straight:'Straight',a_line:'A-line',flared:'Flared'},neckline:{round:'Round',v_neck:'V-neck',square:'Square',boat:'Boat',collar:'Collar'},sleeves:{sleeveless:'Sleeveless',short:'Short',three_quarter:'Three-quarter',full:'Full'},pattern:{solid:'Plain',floral:'Floral',geometric:'Geometric',striped:'Striped',color_blocked:'Other'}};
+    const maps:Record<string,Record<string,string>>={garment:{kameez:'Kameez',kurti:'Kurti',dress:'Dress',top:'Top',saree:'Other',pants:'Other',other:'Other'},silhouette:{straight:'Straight',a_line:'A-line',flared:'Flared'},neckline:{round:'Round',v_neck:'V-neck',square:'Square',boat:'Boat',collar:'Collar'},sleeves:{sleeveless:'Sleeveless',short:'Short',three_quarter:'Three-quarter',full:'Full'},pattern:{solid:'Plain',floral:'Floral',geometric:'Geometric',striped:'Striped',checkered:'Geometric',paisley:'Floral',color_blocked:'Other',polka_dot:'Other',abstract:'Other'}};
     const values:Record<string,string>={garment:draft.garment_category,silhouette:draft.silhouette,neckline:draft.neckline,sleeves:draft.sleeve_length,pattern:draft.visible_pattern};
     for(const [key,map] of Object.entries(maps)){if(map[values[key]])fields[key]=map[values[key]]}
     const chosen=draft.main_colors.find(color=>color.hex===primaryHex)??draft.main_colors[0];
-    if(chosen)fields.color=chosen.hex;
+    if(chosen){fields.color=chosen.hex;const secondary=draft.main_colors.find(color=>color.hex!==chosen.hex);if(secondary)fields.accent_color=secondary.hex;}
    if(draft.decoration.includes('embroidery')&&draft.visible_pattern==='solid')fields.pattern='Embroidery';
    if(mounted.current)onApply(fields);
  }catch(e){setError(e instanceof Error?e.message:'Could not save your review.')}finally{setBusy(false)}}

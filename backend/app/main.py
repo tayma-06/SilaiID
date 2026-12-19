@@ -234,6 +234,7 @@ class Design(BaseModel):
     decoration: list[Literal['embroidery','lace','print','plain','other','unknown','not_visible']] = Field(default_factory=list, max_length=7)
     silhouette: Literal['Straight', 'A-line', 'Flared'] = 'A-line'
     color: str = Field(default='#a6b7a5', pattern=r'^#[0-9a-fA-F]{6}$')
+    accent_color: str | None = Field(default=None, pattern=r'^#[0-9a-fA-F]{6}$')
     fabric: str = Field(default='To confirm', max_length=100)
     pattern: Literal['Plain', 'Floral', 'Geometric', 'Striped', 'Embroidery'] = 'Embroidery'
     notes: str = Field(default='', max_length=2000)
