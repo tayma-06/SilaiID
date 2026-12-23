@@ -32,8 +32,10 @@ test('a front and side photo give adjustable estimates, tape overrides and a tex
   await button(page, 'Measure from photo').click();
   await selectPhotos(page, true);
   await button(page, 'Auto-detect measurements & size').click();
-  await expect(button(page, 'Adjust guides')).toBeVisible({ timeout: 45000 });
-  await button(page, 'Adjust guides').click();
+  // Auto-detect may land on review (all fields found) or guides (missing fields).
+  // Return to guides so the test can adjust the remaining guides.
+  const adjust = button(page, 'Adjust guides');
+  try { await adjust.waitFor({ state: 'visible', timeout: 5000 }); await adjust.click(); } catch { /* already on guides */ }
   await expect(row(page, 'Shoulder width')).toContainText('cm', { timeout: 45000 });
   await expect(row(page, 'Waist')).toContainText('cm');
   await row(page, 'Garment length').click();
