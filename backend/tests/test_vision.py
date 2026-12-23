@@ -109,7 +109,7 @@ def test_analysis_review_persists_without_changing_design(context):
     assert r.status_code==202 and r.json()['status']=='queued'
     job_id=r.json()['id']
     job=client.get('/api/v1/vision/jobs/'+job_id,headers=h).json()
-    assert job['status']=='succeeded' and job['attributes']==ATTRIBUTES and provider.calls==1
+    assert job['status']=='succeeded' and job['attributes']==GarmentAttributes.model_validate(ATTRIBUTES).model_dump() and provider.calls==1
     assert client.get(f'/api/v1/inspirations/{image_id}/analysis',headers=h).json()['id']==job_id
     assert client.get('/api/v1/designs',headers=h).json()==[]
     review_path=f'/api/v1/inspirations/{image_id}/analyses/{job_id}/review'
@@ -219,7 +219,7 @@ def test_groq_vision_uses_verified_multimodal_model(monkeypatch,tmp_path):
         assert str(request.url)=='https://api.groq.com/openai/v1/chat/completions'
         body=json.loads(request.content)
         assert body['model']=='qwen/qwen3.8-27b'
-        assert 'max_tokens' not in body and body['max_completion_tokens']==768
+        assert 'max_tokens' not in body and body['max_completion_tokens']==1536
         assert body['response_format']=={'type':'json_object'}
         assert body['messages'][0]['content'][1]['image_url']['url'].endswith('Z3JvcS1pbWFnZS1ieXRlcw==')
         return httpx.Response(200,json={'choices':[{'message':{'content':json.dumps(ATTRIBUTES)}}]})
@@ -252,7 +252,7 @@ def test_grok_vision_uses_responses_api_with_image(monkeypatch,tmp_path):
         seen.append(request.headers.get('authorization'))
         assert str(request.url)=='https://api.grok.com/v1/responses'
         body=json.loads(request.content)
-        assert body['model']=='grok-4.7' and body['max_output_tokens']==768
+        assert body['model']=='grok-4.7' and body['max_output_tokens']==1536
         assert body['input'][0]['content'][0]['type']=='input_image'
         assert body['input'][0]['content'][0]['detail']=='high'
         assert body['input'][0]['content'][1]['type']=='input_text'
@@ -281,3 +281,23 @@ def test_local_model_size_is_selectable_and_defaults_to_verified_3b(monkeypatch)
     assert LocalLlamaVisionProvider().model == 'ggml-org/Qwen2.5-VL-7B-Instruct-GGUF:Q4_K_M'
     monkeypatch.setenv('VISION_LOCAL_MODEL', '72B')
     assert '3B' in LocalLlamaVisionProvider().model
+
+
+def test_detailed_dress_construction_round_trips_and_rejects_guessed_sizes(context):
+    details = dict(length='maxi', waist='natural', bodice='fitted', skirt='gathered', tiers=2,
+                   hem='ruffle', print_scale='large', print_layout='patchwork', notes='Short flowing flutter sleeves.')
+    colors = ['#e88870', '#db3264', '#83b9c8', '#b1bc8d', '#f5c1a1']
+    attributes = dict(ATTRIBUTES, garment_category='dress', sleeve_style='flutter', visible_pattern='botanical',
+                      design_details=details, main_colors=[dict(name=str(i), hex=value) for i, value in enumerate(colors)])
+    parsed = parse_attributes(json.dumps(attributes))
+    assert parsed.design_details.model_dump() == details
+    assert len(parsed.main_colors) == 5
+    with pytest.raises(VisionInvalidOutput):
+        parse_attributes(json.dumps(dict(attributes, size='M')))
+    client, headers, _, _ = context
+    response = client.post('/api/v1/designs', headers=headers, json=dict(name='Botanical maxi', garment='Dress',
+        pattern='Botanical', sleeve_style='Flutter', details=details, print_colors=colors))
+    assert response.status_code == 200
+    saved = client.get('/api/v1/designs', headers=headers).json()[0]
+    assert saved['details'] == details and saved['print_colors'] == colors
+    assert client.post('/api/v1/designs', headers=headers, json=dict(name='Invalid tiers', details={'tiers': 99})).status_code == 422

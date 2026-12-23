@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import DressIllustration from './DressIllustration';
+import { fabricPattern } from '../lib/fabricPattern';
 
 type Props = { design: Record<string, any>; small?: boolean };
 
@@ -13,6 +15,8 @@ const necklines: Record<string, [number, string, number]> = {
 
 export default function Garment({ design, small = false }: Props) {
   const prefix = useId().replace(/[^a-z0-9_-]/gi, '');
+  if (design.garment === 'Dress') return <DressIllustration design={design} small={small}/>;
+  const tile = fabricPattern(design);
   const id = (name: string) => `${prefix}-${name}`;
   const paint = (name: string) => `url(#${id(name)})`;
   const { garment, neckline, color = '#a6b7a5', accent_color: accent = '', sleeves, silhouette, sleeve_style: style, pattern, decoration = [] } = design;
@@ -103,20 +107,7 @@ export default function Garment({ design, small = false }: Props) {
           <use href={'#' + id('sprig')} transform="translate(-8 -23) rotate(-24) scale(.66)" />
           <use href={'#' + id('sprig')} transform="translate(9 -13) rotate(25) scale(.6)" />
         </g>
-        <pattern id={id('print')} width="34" height="44" patternUnits="userSpaceOnUse">
-          {print === 'Striped' ? (
-            <path d="M4 0 V44 M8 0 V44 M21 0 V44 M25 0 V44" stroke={silk} opacity=".65" />
-          ) : print === 'Geometric' ? (
-            <path d="M17 6 L28 22 17 38 6 22 Z M17 15 L22 22 17 29 12 22Z M0 0 L6 8 12 0 M22 44 L28 36 34 44" fill="none" stroke={silk} opacity=".8" />
-          ) : print === 'Floral' ? (
-            <g>
-              <use href={'#' + id('flower')} transform="translate(9 12) rotate(-18) scale(.72)" />
-              <use href={'#' + id('flower')} transform="translate(25 33) rotate(24) scale(.52)" />
-            </g>
-          ) : (
-            <path d="M8 8 l1.5 3 -1.5 3 -1.5 -3Z M25 30 l1.5 3 -1.5 3 -1.5 -3Z" fill={silk} opacity=".85" />
-          )}
-        </pattern>
+        <pattern id={id('print')} width={tile.size} height={tile.size * 4 / 3} viewBox="0 0 120 160" patternUnits="userSpaceOnUse">{tile.shapes.map((shape, i) => <path key={i} d={shape.d} fill={shape.fill} stroke={shape.stroke} strokeWidth={shape.width} opacity={shape.opacity}/>)}</pattern>
         <clipPath id={id('bodice')}><path d={body} /></clipPath>
         <g id={id('sleeve')} transform="translate(115 74) rotate(12)">
           {fabric(sleeve)}

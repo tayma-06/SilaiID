@@ -10,7 +10,7 @@ export function ConstructionEditor({design,onChange}:{design:Item;onChange:(valu
   ['embellishment_placement','Decoration placement',300],['garment_length_note','Length / hem instructions',120],
   ['unresolved_questions','Questions for the tailor',600]] as const;
  return <details className="construction-editor"><summary>Construction & finished dimensions</summary>
-  <p className="small-text">These details are saved in your specification. The garment illustration does not render every construction detail. Leave unknown values blank; the sheet will ask your tailor to confirm them.</p>
+  <p className="small-text">These details are saved in your specification. Use Shape, construction & print above for details shown in the illustration; hidden construction instructions stay in the tailoring specification. Leave unknown values blank; the sheet will ask your tailor to confirm them.</p>
   {fields.map(([key,label,max])=><label key={key}>{label}<textarea maxLength={max} value={details[key]||''} onChange={e=>onChange({...design,construction:{...details,[key]:e.target.value}})}/></label>)}
   <h3>Finished garment dimensions (optional, cm)</h3><p>Enter only dimensions you know. These are separate from body measurements and do not include automatically calculated ease or seam allowance.</p>
   <div className="measurement-fields">

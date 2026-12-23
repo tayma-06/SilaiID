@@ -1,5 +1,6 @@
 'use client';
 
+import AutoSize from './AutoSize';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Camera, Check, Copy, Download, LockKeyhole, Ruler,
@@ -199,7 +200,8 @@ export default function PhotoMeasurements({ initialMode, initialUnit, onApply, o
       setView('front');
       setActive('height');
       setEdits({});
-      go('guides');
+      const detected = estimate(next.front, next.side, example ? 165 : heightCm, copy ? 2 : 3);
+      go(automatic && !copy && girths.every(key => detected.values[key] !== undefined) ? 'review' : 'guides');
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -308,7 +310,7 @@ export default function PhotoMeasurements({ initialMode, initialUnit, onApply, o
             {busy && <p role="status">{busy}</p>}
             {Object.keys(guides.front).length > 0 && <button className="secondary full" disabled={!canStart} onClick={() => go('guides')}>Resume my guides</button>}
             <button className="primary full" disabled={!canStart} onClick={() => start(true)}>
-              <ScanLine size={19}/>{Object.keys(guides.front).length ? 'Find new guides' : 'Find measurement guides'}
+              <ScanLine size={19}/>{Object.keys(guides.front).length ? 'Find new guides' : 'Auto-detect measurements & size'}
             </button>
             <div className="fit-links">
               {!photos.front && !photos.side && <button className="text-button" disabled={!!busy} onClick={() => start(true, true)}>Try example photos <ArrowRight size={16}/></button>}
@@ -374,6 +376,7 @@ export default function PhotoMeasurements({ initialMode, initialUnit, onApply, o
         <div className="fit-grid fit-review">
           <div className="panel">
             <h2>{copy ? 'Finished garment' : 'Body & preferred lengths'} ({unit})</h2>
+            {!copy && <AutoSize profile={{ ...resulting.values, unit: 'cm', photo_estimates: resulting.photo_estimates }}/>}
             <p>Replace estimates with tape readings, or clear a field to leave it out. Circumferences approximate an oval from the two views.</p>
             <div className="fit-numbers">
               {fields.map(k => {

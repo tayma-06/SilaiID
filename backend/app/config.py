@@ -1,6 +1,6 @@
 """Shared environment configuration.
 
-One .env file drives local development and hosted deployments. Process
+Local .env files drive development; hosted deployments use process variables. Process
 variables always win over file values, so platform secrets (Render, CI) keep
 priority. Flags that are left unset follow credential presence, which means
 adding application credentials is enough to activate the chosen AppLink
@@ -47,14 +47,24 @@ def _read_env(path):
 
 def load_env():
     """Populate os.environ from .env without ever overriding a real process value."""
+    # Normalize the portal's API-key name before reading any local defaults.
+    # AppLink sends this value in the JSON `password` field for every channel.
+    if not os.getenv('APPLINK_PASSWORD') and os.getenv('APPLINK_API_KEY'):
+        os.environ['APPLINK_PASSWORD'] = os.environ['APPLINK_API_KEY']
     sources = []
     custom = os.getenv('ENV_FILE', '').strip()
     if custom:
-        sources.append(Path(custom))
-    sources.extend((ROOT / '.env', BACKEND / '.env'))
-    for path in sources:
+        sources.append((Path(custom), False))
+    sources.extend(((ROOT / '.env.applink.local', True),
+                    (ROOT / '.env', False), (BACKEND / '.env', False)))
+    for path, applink_only in sources:
         if path.is_file():
-            for key, value in _read_env(path).items():
+            values = _read_env(path)
+            if not values.get('APPLINK_PASSWORD') and values.get('APPLINK_API_KEY'):
+                values['APPLINK_PASSWORD'] = values['APPLINK_API_KEY']
+            for key, value in values.items():
+                if applink_only and not key.startswith('APPLINK_'):
+                    continue
                 os.environ.setdefault(key, value)
 
 

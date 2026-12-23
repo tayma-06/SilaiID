@@ -267,7 +267,7 @@ def install_tailoring_routes(app, Owner, get, put, listing, engine, Record):
     @app.post('/api/v1/applink/sms/receive')
     def receive(body: Incoming, request: Request):
         callback_allowed(request)
-        if os.getenv('APPLINK_INBOUND_ENABLED') != 'true':
+        if not flag_enabled('APPLINK_INBOUND_ENABLED', auto_with_credentials=True):
             raise HTTPException(409, 'Inbound SMS is not provisioned/enabled.')
         expected = configured('APPLINK_APP_ID', 'APPLINK_APPLICATION_ID')
         if not expected or not secrets.compare_digest(body.applicationId.encode(), expected.encode()):

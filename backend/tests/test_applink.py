@@ -145,13 +145,17 @@ def test_delivery_auth_correlation_replay_and_out_of_order_callback(setup,monkey
 
 
 @pytest.mark.parametrize('action,response',[('ACCEPT','accepted'),('DECLINE','declined')])
-def test_provisioned_tailor_response_has_matching_number_and_separate_status(setup,monkeypatch,action,response):
+@pytest.mark.parametrize('inbound_flag', ['true', None])
+def test_provisioned_tailor_response_has_matching_number_and_separate_status(setup,monkeypatch,action,response,inbound_flag):
     h,_,_,create=setup;monkeypatch.setenv('APPLINK_INBOUND_ENABLED','true')
     monkeypatch.setenv('APPLINK_INBOUND_KEYWORD','SILAID')
     record=create().json();gateway(monkeypatch)
     assert 'SILAID ACCEPT' in record['message'] and len(record['message']) <= 160
     client.post(f"/api/v1/tailoring-requests/{record['id']}/send",headers=h,json={'approved':True})
     headers=callbacks(monkeypatch)
+    if inbound_flag is None:
+        monkeypatch.delenv('APPLINK_INBOUND_ENABLED')
+        assert client.get('/api/v1/sms/status', headers=h).json()['inbound_provisioned']
     body=dict(version='1.0',applicationId='APP_TEST',sourceAddress='tel:'+PHONE,message=f"SILAID {action} {record['reference']}",requestId='INBOUND-1',encoding='0')
     assert client.post('/api/v1/applink/sms/receive',headers=headers,json=dict(body,sourceAddress='tel:+8801911111111')).status_code==403
     assert client.post('/api/v1/applink/sms/receive',headers=headers,json=dict(body,applicationId='OTHER')).status_code==403

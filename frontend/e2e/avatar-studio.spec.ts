@@ -11,11 +11,12 @@ test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-s
 
 test('measured mannequin renders, changes profiles and rotates at real scale', async ({ page }, testInfo) => {
   const errors: string[] = [];
+  let bodyProfiles = profiles;
   page.on('pageerror', error => { errors.push(error.message); console.error(error.stack); });
   await page.route('**/api/v1/**', route => {
     const endpoint = new URL(route.request().url()).pathname.split('/api/v1')[1];
     if (endpoint === '/complete-looks/options') return route.fulfill({ json: { designs: [], beauty_looks: [], tryons: [], palette: null } });
-    return route.fulfill({ json: endpoint === '/profiles' ? profiles : endpoint === '/designs' ? [dress] : endpoint === '/color/profile' ? null : [] });
+    return route.fulfill({ json: endpoint === '/profiles' ? bodyProfiles : endpoint === '/designs' ? [dress] : endpoint === '/color/profile' ? null : [] });
   });
   await page.addInitScript(({ dress }) => {
     sessionStorage.setItem('silai-token', 'local-preview-test');
@@ -25,7 +26,7 @@ test('measured mannequin renders, changes profiles and rotates at real scale', a
   await page.goto('/');
   const canvas = page.getByTestId('avatar-canvas');
   await expect(canvas).toHaveAttribute('data-ready', 'true', { timeout: 90000 });
-  await expect(page.getByLabel('Measurement version')).toHaveValue('standard');
+  await expect(page.getByLabel('Measurement version')).toHaveCount(0);
   await expect(page.getByLabel('Model measurements')).toContainText('90');
   await page.locator('.avatar-stage').screenshot({ path: testInfo.outputPath('front.png') });
 
@@ -34,7 +35,9 @@ test('measured mannequin renders, changes profiles and rotates at real scale', a
     await expect(page.getByRole('button', { name: view, exact: true })).toHaveAttribute('aria-pressed', 'true');
     if (view !== 'front') await page.locator('.avatar-stage').screenshot({ path: testInfo.outputPath(`${view}.png`) });
   }
-  await page.getByLabel('Measurement version').selectOption('fuller');
+  bodyProfiles = [profiles[0]];
+  await page.reload();
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(page.getByLabel('Model measurements')).toContainText('120');
   await expect(canvas).toHaveAttribute('data-ready', 'true');
   await page.locator('.avatar-stage').screenshot({ path: testInfo.outputPath('fuller.png') });

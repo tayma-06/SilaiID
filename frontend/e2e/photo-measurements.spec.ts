@@ -31,7 +31,9 @@ test('a front and side photo give adjustable estimates, tape overrides and a tex
   await page.goto('/');
   await button(page, 'Measure from photo').click();
   await selectPhotos(page, true);
-  await button(page, 'Find measurement guides').click();
+  await button(page, 'Auto-detect measurements & size').click();
+  await expect(button(page, 'Adjust guides')).toBeVisible({ timeout: 45000 });
+  await button(page, 'Adjust guides').click();
   await expect(row(page, 'Shoulder width')).toContainText('cm', { timeout: 45000 });
   await expect(row(page, 'Waist')).toContainText('cm');
   await row(page, 'Garment length').click();
@@ -109,5 +111,5 @@ test('example values stay separate, with manual marking available when WebGL is 
   await expect(button(page, 'Download text')).toHaveCount(0);
   await button(page, 'Use my photos').click();
   await expect(page.getByLabel('Your height')).toHaveValue('');
-  await expect(button(page, 'Find measurement guides')).toBeDisabled();
+  await expect(button(page, 'Auto-detect measurements & size')).toBeDisabled();
 });

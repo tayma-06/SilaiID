@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === "production" ? "https://silaiid-api.onrender.com" : "")).replace(/\/$/, "");
 import VisionAnalysis from "./components/VisionAnalysis";
-import FitAvatar from "./components/FitAvatar";
+import Garment from "./components/Garment";
+import DesignDetailsEditor from "./components/DesignDetailsEditor";
+import AutoSize from "./components/AutoSize";
 import {
   ConstructionEditor,
   SpecificationPreview,
@@ -69,6 +71,8 @@ const blank: Item = {
   analysis_review_id: null,
   construction: {},
   finished_dimensions: {},
+  details: {},
+  print_colors: [],
 };
 function designFingerprint(d: Item) {
   return JSON.stringify(
@@ -98,103 +102,6 @@ const palettes = [
   "#40584d",
   "#9b4943",
 ];
-function Garment({
-  design = blank,
-  small = false,
-}: {
-  design?: Item;
-  small?: boolean;
-}) {
-  const patternId = useId().replace(/:/g, "");
-  const sleeve =
-    design.sleeves === "Full" ? 270 : design.sleeves === "Short" ? 153 : 220;
-  const flare =
-    design.silhouette === "Straight"
-      ? 214
-      : design.silhouette === "Flared"
-        ? 250
-        : 235;
-  return (
-    <svg
-      viewBox="0 0 360 460"
-      className={"garment " + (small ? "small" : "")}
-      role="img"
-      aria-label={`${design.color} ${design.silhouette} ${design.garment} with ${design.neckline} neckline`}
-    >
-      <defs>
-        <pattern
-          id={patternId}
-          width="38"
-          height="44"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d={
-              design.pattern === "Striped"
-                ? "M0 0V44M19 0V44M38 0V44"
-                : design.pattern === "Geometric"
-                  ? "M19 5 32 22 19 39 6 22Z"
-                  : "M19 12v21m-8-12q8-15 8 0 0-15 8 0-8 8-8 0m8 5q-12-8-10 0 6 7 10 0 12-8 10 0-6 7-10 0"
-            }
-            fill="none"
-            stroke="#fff"
-            strokeWidth=".8"
-            opacity=".65"
-          />
-        </pattern>
-        <filter id="shadow">
-          <feDropShadow dx="0" dy="10" stdDeviation="8" floodOpacity=".08" />
-        </filter>
-      </defs>
-      <path
-        d={`M137 65 ${design.sleeves === "Sleeveless" ? "122 77 129 133" : `105 77 64 ${sleeve} 101 ${sleeve + 12} 124 133`} 126 215 ${360 - flare} 398 Q180 413 ${flare} 398 L234 215 ${design.sleeves === "Sleeveless" ? "231 133 238 77" : `236 133 259 ${sleeve + 12} 296 ${sleeve} 255 77`} 223 65Z`}
-        fill={design.color}
-        stroke="#211b1d"
-        strokeWidth="1.2"
-        filter="url(#shadow)"
-      />
-      <path
-        d={`M137 65 ${design.sleeves === "Sleeveless" ? "122 77 129 133" : `105 77 64 ${sleeve} 101 ${sleeve + 12} 124 133`} 126 215 ${360 - flare} 398 Q180 413 ${flare} 398 L234 215 ${design.sleeves === "Sleeveless" ? "231 133 238 77" : `236 133 259 ${sleeve + 12} 296 ${sleeve} 255 77`} 223 65Z`}
-        fill={design.pattern === "Plain" ? "none" : `url(#${patternId})`}
-      />
-      <path
-        d={
-          design.neckline === "V-neck"
-            ? "M153 65 180 117 207 65"
-            : design.neckline === "Square"
-              ? "M153 65V105H207V65"
-              : design.neckline === "Boat"
-                ? "M143 67Q180 95 217 67"
-                : design.neckline === "Collar"
-                  ? "M153 65 166 92 180 79 194 92 207 65"
-                  : "M153 65Q153 115 180 115Q207 115 207 65"
-        }
-        fill="#fff5ee"
-        stroke="#211b1d"
-        strokeWidth="1.3"
-      />
-      <path
-        d="M180 116v66M125 215l-8 140m118-140 8 140M130 390q50 10 100 0"
-        stroke="#211b1d"
-        fill="none"
-        opacity=".4"
-      />
-      <g fill="#fff5ee">
-        <circle cx="180" cy="131" r="2" />
-        <circle cx="180" cy="145" r="2" />
-        <circle cx="180" cy="159" r="2" />
-      </g>
-      <path d="M136 65q44-17 88 0" fill="none" stroke="#211b1d" />
-      <path
-        d="M163 62V48q0-17 17-17 17 0 17 13m-17 4v7m0 0-72 22m72-22 72 22"
-        fill="none"
-        stroke="#bca681"
-        strokeWidth="2"
-      />
-    </svg>
-  );
-}
-
 function GarmentDimensions({ design }: { design: Item }) {
   const dimensions = design.finished_dimensions;
   const included = measures.filter((k) => dimensions?.[k] != null);
@@ -516,7 +423,7 @@ export default function App() {
     );
     downloadBlob(b, `silaiD-${active.slice(0, 8)}${version ? "-v" + version : ""}.pdf`);
   }
-  const selectedProfile = profiles.find((p) => p.id === profileId),
+  const selectedProfile = profiles[0],
     ready = designs.filter((d) => d.versions?.length).length;
   const navs = [
     ["home", "My workspace", LayoutGrid],
@@ -1077,7 +984,7 @@ export default function App() {
                     </button>
                   </section>
                   <div className="upload-illustration">
-                    <Garment />
+                    <Garment design={blank} />
                     <Mascot variant="bird" />
                     <span>
                       From a spark of inspiration
@@ -1180,6 +1087,8 @@ export default function App() {
                         "Bell",
                         "Puff",
                         "Gathered",
+                        "Flutter",
+                        "Cape",
                         "Other",
                         "Not visible",
                       ]}
@@ -1310,6 +1219,13 @@ export default function App() {
                           {[
                             "Plain",
                             "Floral",
+                            "Botanical",
+                            "Paisley",
+                            "Checkered",
+                            "Polka dot",
+                            "Color blocked",
+                            "Abstract",
+                            "Other",
                             "Geometric",
                             "Striped",
                             "Embroidery",
@@ -1319,6 +1235,7 @@ export default function App() {
                         </select>
                       </label>
                     </div>
+                    <DesignDetailsEditor design={design} onChange={setDesign} />
                     <ConstructionEditor design={design} onChange={setDesign} />
                     <label>
                       A note for your tailor
@@ -1365,17 +1282,7 @@ export default function App() {
                     <h3>Your SilaiID</h3>
                     {profiles.length ? (
                       <>
-                        <select
-                          aria-label="Measurement version"
-                          value={profileId}
-                          onChange={(e) => setProfileId(e.target.value)}
-                        >
-                          {profiles.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} · version {p.version}
-                            </option>
-                          ))}
-                        </select>
+                        <AutoSize profile={selectedProfile} />
                         {selectedProfile && (
                           <div className="measure-summary">
                             {measures.map((k) => (
@@ -1403,9 +1310,8 @@ export default function App() {
                     )}
                     <div className="info">
                       <p>
-                        Confirm these selections and the selected measurement
-                        version. Your saved card will preserve this exact
-                        snapshot.
+                        Confirm these selections and your current measurements.
+                        Your saved card will preserve these details.
                       </p>
                     </div>
                     <button
@@ -1628,7 +1534,7 @@ export default function App() {
                       const p = await api("/profiles", "POST", measurement);
                       await refresh();
                       setProfileId(p.id);
-                      tell("A new measurement version has been saved.");
+                      tell("Your current measurements have been updated.");
                     });
                   }}
                 >
@@ -1759,56 +1665,24 @@ export default function App() {
                   </label>
                   <button className="primary full" disabled={busy}>
                     <Check size={17} />
-                    Save measurement version
+                    Save my measurements
                   </button>
                 </form>
                 <div>
                   <section className="panel sage-panel">
                     <Ruler size={30} />
-                    <h2>A fit that grows with you.</h2>
+                    <h2>Your current fit, ready to use.</h2>
                     <p>
-                      Each update creates a new version. Your past tailoring
-                      cards keep the measurements you originally approved.
+                      Your latest measurements automatically shape your mannequin
+                      and calculate a size estimate. Past tailoring cards stay intact.
                     </p>
                     <p>
                       Measurements are stored in centimeters. Ask a trusted
                       tailor to help if you’re unsure.
                     </p>
                   </section>
-                  <FitAvatar
-                    profiles={profiles}
-                    design={design}
-                    api={api}
-                    token={token}
-                  />
-                  <section className="panel history-panel">
-                    <h3>Measurement history</h3>
-                    {!profiles.length && (
-                      <p>Your first SilaiID is a few measurements away.</p>
-                    )}
-                    {profiles.map((p) => (
-                      <div className="history-row" key={p.id}>
-                        <span className="version-number">{p.version}</span>
-                        <div>
-                          <strong>{p.name}</strong>
-                          <small>
-                            {new Date(p.created).toLocaleDateString()} · {p.fit}
-                          </small>
-                        </div>
-                        <button
-                          className="text-button"
-                          onClick={() => {
-                            setMeasurement({ ...p, approved: false });
-                            tell(
-                              "Version loaded for editing. Saving creates a new version.",
-                            );
-                          }}
-                        >
-                          Use values
-                        </button>
-                      </div>
-                    ))}
-                  </section>
+                  <section className="panel"><AutoSize profile={profiles[0]}/><button type="button" className="secondary full" onClick={() => nav('avatar')}>Open my 3D mannequin</button></section>
+
                 </div>
               </div>
             </>

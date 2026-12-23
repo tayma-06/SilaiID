@@ -7,6 +7,9 @@ import { Box, Check, ImageIcon, Info, LoaderCircle, LockKeyhole, Palette, Rotate
 import { detectFace } from '../lib/faceLandmarker';
 import { createMannequin, disposeMannequin, fitWarnings, resolveMeasurements } from '../lib/mannequin';
 import Mascot from './Mascots';
+import AutoSize from './AutoSize';
+import { fabricPattern } from '../lib/fabricPattern';
+import { designDetails } from '../lib/designDetails';
 
 type Item = Record<string, any>;
 type Api = (path: string, method?: string, data?: any, raw?: boolean) => Promise<any>;
@@ -50,21 +53,20 @@ function color(value: unknown, fallback = '#d9533f') { return /^#[0-9a-f]{6}$/i.
 function message(error: unknown) { return error instanceof Error ? error.message : 'Something went wrong. Please try again.'; }
 
 function fabricTexture(design: Item): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256; canvas.height = 256;
+  const canvas = document.createElement('canvas'); canvas.width = 360; canvas.height = 480;
   const context = canvas.getContext('2d')!;
-  context.fillStyle = color(design.color); context.fillRect(0, 0, 256, 256);
-  context.strokeStyle = 'rgba(255,255,255,.38)'; context.fillStyle = 'rgba(255,255,255,.28)'; context.lineWidth = 3;
-  const pattern = design.pattern || 'Plain';
-  if (pattern === 'Striped') for (let x = 0; x <= 256; x += 32) { context.beginPath(); context.moveTo(x, 0); context.lineTo(x, 256); context.stroke(); }
-  if (pattern === 'Geometric') for (let y = 16; y < 256; y += 48) for (let x = 16; x < 256; x += 48) { context.beginPath(); context.moveTo(x, y - 12); context.lineTo(x + 12, y); context.lineTo(x, y + 12); context.lineTo(x - 12, y); context.closePath(); context.stroke(); }
-  if (pattern === 'Floral' || pattern === 'Embroidery') for (let y = 24; y < 256; y += 56) for (let x = 24; x < 256; x += 56) {
-    for (let petal = 0; petal < 5; petal++) { const angle = petal * Math.PI * .4; context.beginPath(); context.ellipse(x + Math.cos(angle) * 7, y + Math.sin(angle) * 7, 5, 3, angle, 0, Math.PI * 2); context.fill(); }
-    context.fillStyle = 'rgba(255,207,74,.7)'; context.beginPath(); context.arc(x, y, 3, 0, Math.PI * 2); context.fill(); context.fillStyle = 'rgba(255,255,255,.28)';
+  context.scale(3, 3);
+  const tile = fabricPattern(design);
+  for (const shape of tile.shapes) {
+    context.globalAlpha = shape.opacity ?? 1;
+    const path = new Path2D(shape.d);
+    if (shape.fill !== 'none') { context.fillStyle = shape.fill; context.fill(path); }
+    if (shape.stroke) { context.strokeStyle = shape.stroke; context.lineWidth = shape.width || 1; context.stroke(path); }
   }
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(2.5, 2.5);
-  return texture;
+  texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  const repeats = designDetails(design).print_layout === 'color_block' ? 1 : 260 / tile.size;
+  texture.repeat.set(repeats, repeats); return texture;
 }
 
 function AvatarCanvas({ design, profile, height, bodyTone, photoUrl, withGarment, view, autoRotate, onError, onStats }: {
@@ -182,7 +184,6 @@ export default function AvatarStudio({ api, token, profiles, designs, design: ac
   const [photos, setPhotos] = useState<Item[]>([]);
   const [photoId, setPhotoId] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
-  const [profileId, setProfileId] = useState('');
   const [height, setHeight] = useState('165');
   const [bodyTone, setBodyTone] = useState(BODY_TONES[0]);
   const [design, setDesign] = useState<Item>({ ...DEFAULT_DESIGN, ...activeDesign });
@@ -197,13 +198,12 @@ export default function AvatarStudio({ api, token, profiles, designs, design: ac
   const input = useRef<HTMLInputElement>(null);
   const sourceUrl = useRef('');
   const apiRef = useRef(api); apiRef.current = api;
-  const profile = profiles.find(item => item.id === profileId) || profiles[0] || DEFAULT_PROFILE;
+  const profile = profiles[0] || DEFAULT_PROFILE;
   const tightAreas = fitWarnings(design, profile);
   const palette = colorProfile?.favorites?.length ? colorProfile.favorites : colorProfile?.colors?.slice(0, 8) || [];
   const onCanvasError = useCallback((text: string) => setError(text), []);
   const onStats = useCallback((count: number) => setTriangles(count), []);
 
-  useEffect(() => { if (!profiles.some(item => item.id === profileId)) setProfileId(profiles[0]?.id || ''); }, [profiles, profileId]);
   useEffect(() => { setDesign({ ...DEFAULT_DESIGN, ...activeDesign }); setDesignId(activeDesign?.id || ''); }, [activeDesign]);
   useEffect(() => { const saved = sessionStorage.getItem('silai-avatar-height'); if (saved) setHeight(saved); }, []);
   useEffect(() => { sessionStorage.setItem('silai-avatar-height', height); }, [height]);
@@ -271,8 +271,10 @@ export default function AvatarStudio({ api, token, profiles, designs, design: ac
           {!!photos.length && <div className="avatar-photo-list" role="group" aria-label="Saved private portraits">{photos.slice(0, 6).map(item => <button key={item.id} className={photoId === item.id ? 'chosen' : ''} onClick={() => void applyPhoto(item)}>{item.name || `Portrait ${item.id.slice(0, 4)}`}<Check size={13}/></button>)}</div>}
           <button className="text-button" onClick={() => { setPhotoUrl(''); setPhotoId(''); setStatus('Sculpted mannequin face restored. Your private photo was not deleted.'); }}><ImageIcon size={14}/> Use sculpted mannequin face instead</button>
         </section>
-        <section className="fitting-control"><div className="control-title"><span>02</span><div><h2>Set your proportions</h2><p>Choose a saved SilaiID measurement version.</p></div></div>
-          {profiles.length ? <><label>Measurement version<select value={profile.id} onChange={event => setProfileId(event.target.value)}>{profiles.map(item => <option key={item.id} value={item.id}>{item.name} · v{item.version}</option>)}</select></label><label>Height (cm)<input type="number" min="80" max="230" step="any" value={height} onChange={event => setHeight(event.target.value)}/></label></> : <div className="info"><p>No saved measurements yet. A generic body shape is shown.</p><button className="text-button" onClick={onOpenProfile}>Create my SilaiID</button></div>}
+        <section className="fitting-control"><div className="control-title"><span>02</span><div><h2>Set your proportions</h2><p>Your current measurements are used automatically.</p></div></div>
+          <AutoSize profile={profiles[0]}/>
+          {!profiles.length && <div className="info"><p>Add your measurements to personalize the mannequin.</p><button className="text-button" onClick={onOpenProfile}>Detect my measurements</button></div>}
+          <label>Height (cm)<input type="number" min="80" max="230" step="any" value={height} onChange={event => setHeight(event.target.value)}/></label>
           <dl className="avatar-measurements" aria-label="Model measurements">{(['bust', 'waist', 'hip', 'shoulder'] as const).map(key => <div key={key}><dt>{key}</dt><dd>{Math.round(resolveMeasurements(profile, Number(height))[key] * 1000) / 10}<span> cm</span></dd></div>)}</dl>
           <label>Mannequin finish<select value={bodyTone} onChange={event => setBodyTone(event.target.value)}>{BODY_TONES.map((tone, index) => <option key={tone} value={tone}>{index === 0 ? 'Porcelain' : `Skin tone ${index}`}</option>)}</select></label><div className="tone-swatches">{BODY_TONES.map((tone, index) => <button key={tone} aria-label={`Use mannequin finish ${index + 1}`} aria-pressed={bodyTone === tone} style={{ background: tone }} onClick={() => setBodyTone(tone)}>{bodyTone === tone && <Check size={14}/>}</button>)}</div>
         </section>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { designDetails } from './designDetails';
 
 type Values = Record<string, any>;
 type Section = { y: number; x: number; z: number; cx?: number; cz?: number };
@@ -147,6 +148,7 @@ export function fitWarnings(design: Values, profile: Values): string[] {
 
 export function createMannequin(design: Values, profile: Values, heightCm: number, tone: string, withGarment: boolean, fabricMap?: THREE.Texture) {
   const m = resolveMeasurements(profile, heightCm), h = m.height;
+  const details = designDetails(design);
   const root = new THREE.Group(); root.name = 'SilaiID measurement mannequin';
   root.userData = { heightCm: h * 100, measurements: m, units: 'metres', visualization: 'Parametric measurement preview; estimated anatomy and fabric drape, not a body scan or fit guarantee.' };
   const body = new THREE.MeshPhysicalMaterial({ color: tone, roughness: .38, metalness: .08, clearcoat: .22, clearcoatRoughness: .42 });
@@ -209,10 +211,12 @@ export function createMannequin(design: Values, profile: Values, heightCm: numbe
   const getGirth = (key: 'bust' | 'waist' | 'hip', ease: number) => Math.max(m[key] + .018, positive(finished[key], (m[key] + ease) * 100) / 100);
   const bust = ellipseRadii(getGirth('bust', .05), .78), waist = ellipseRadii(getGirth('waist', .045), .72), hip = ellipseRadii(getGirth('hip', .05), .76);
   const shoulderY = h * .835;
-  const defaultLength = design.garment === 'Top' ? h * .34 : design.garment === 'Kurti' ? Math.min(m.length, h * .48) : m.length;
+  const lengthRatios = { mini: .43, knee: .55, midi: .66, maxi: .79, floor: .81 };
+  const defaultLength = details.length !== 'unknown' ? h * lengthRatios[details.length] : design.garment === 'Top' ? h * .34 : design.garment === 'Kurti' ? Math.min(m.length, h * .48) : m.length;
   const length = positive(finished.length, defaultLength * 100) / 100;
   const hemY = THREE.MathUtils.clamp(shoulderY - length, h * .035, h * .69);
-  const flare = design.silhouette === 'Flared' ? .48 : design.silhouette === 'Straight' ? .015 : .20;
+  const gathered = ['gathered', 'pleated', 'tiered'].includes(details.skirt);
+  const flare = design.silhouette === 'Flared' || gathered ? .48 : design.silhouette === 'Straight' ? .015 : .20;
   const hem = { y: hemY, x: hip.x + Math.max(0, h * .545 - hemY) * flare, z: hip.z + Math.max(0, h * .545 - hemY) * flare * .65 };
   const upper: Section[] = [
     { y: h * .545, ...hip, cz: -.009 },
@@ -226,6 +230,15 @@ export function createMannequin(design: Values, profile: Values, heightCm: numbe
   // A short top starts at its own body section; it must not double back through the hips.
   const start: Section = hemY > upper[0].y ? { ...sample(upper, hemY), y: hemY } : hem;
   const garmentSections = [start, ...upper.filter(s => s.y > hemY)];
+  const waistY = h * (details.waist === 'empire' ? .71 : details.waist === 'dropped' ? .59 : .645);
+  if (gathered) {
+    const anchor = sample(upper, waistY);
+    for (const section of garmentSections) if (section.y < waistY) {
+      const drop = waistY - section.y;
+      section.x = Math.max(section.x, anchor.x + drop * flare);
+      section.z = Math.max(section.z, anchor.z + drop * flare * .65);
+    }
+  }
   const neckline = design.neckline || 'Round';
   const neckX = h * (neckline === 'Boat' ? .075 : neckline === 'Square' ? .058 : .046);
   const neckZ = h * .037;
@@ -246,9 +259,14 @@ export function createMannequin(design: Values, profile: Values, heightCm: numbe
       p.x = fitted.x * Math.cos(angle);
       p.z = (fitted.cz || 0) + fitted.z * Math.sin(angle);
     }
-    // Subtle vertical folds develop below the hip; no random or animated geometry.
-    const drape = Math.max(0, (h * .55 - y) / h);
-    const fold = (Math.sin(angle * 10 + .4) + Math.sin(angle * 16) * .3) * drape * (flare > .1 ? .024 : .007);
+    // Folds start at the selected waist seam for gathered and pleated skirts.
+    const drape = Math.max(0, ((gathered ? waistY : h * .55) - y) / h);
+    const frequency = details.skirt === 'pleated' ? 28 : gathered ? 22 : 10;
+    let fold = (Math.sin(angle * frequency + .4) + Math.sin(angle * 16) * .3) * drape * (gathered ? .06 : flare > .1 ? .024 : .007);
+    const hemBlend = Math.max(0, 1 - (y - hemY) / (h * .14));
+    if (details.hem === 'ruffle') fold += Math.sin(angle * 38) * .012 * hemBlend;
+    if (details.hem === 'high_low') p.y += Math.max(0, Math.sin(angle)) * h * .10 * hemBlend;
+    if (details.hem === 'asymmetric') p.y += (Math.cos(angle) + 1) * h * .045 * hemBlend;
     p.x += Math.cos(angle) * fold; p.z += Math.sin(angle) * fold;
   };
   const armhole = (angle: number, y: number) => {
@@ -272,6 +290,23 @@ export function createMannequin(design: Values, profile: Values, heightCm: numbe
     garmentDeform(p, a, hemY); return p;
   }), (design.decoration || []).includes('lace') ? .004 : .0014);
 
+  const tiers = details.skirt === 'tiered' ? Math.max(2, details.tiers) : details.hem === 'ruffle' ? Math.max(2, details.tiers) : 1;
+  for (let tier = 1; tier < tiers; tier++) {
+    const y = hemY + (waistY - hemY) * (details.hem === 'ruffle' && tiers === 2 ? .23 : tier / tiers);
+    if (y <= hemY || y >= waistY) continue;
+    const section = sample(garmentSections, y);
+    piping('skirt-tier-seam', Array.from({ length: 80 }, (_, j) => {
+      const angle = j / 80 * Math.PI * 2;
+      const p = new THREE.Vector3(section.x * Math.cos(angle), y, (section.cz || 0) + section.z * Math.sin(angle));
+      garmentDeform(p, angle, y); return p;
+    }), .0018);
+    const lower = { ...section, y: y - h * .012, x: section.x + .008, z: section.z + .008 };
+    add(outfit, 'gathered-tier-edge', surface([lower, { ...section, y: y + .001 }], { deform(p, angle, level) {
+      garmentDeform(p, angle, level);
+      p.y += Math.sin(angle * 38) * .002;
+    } }), fabric);
+  }
+
   if (design.sleeves !== 'Sleeveless') for (const side of [-1, 1]) {
     const arm = armSections(m, side);
     const fraction = design.sleeves === 'Short' ? .105 : design.sleeves === 'Full' ? .34 : .255;
@@ -281,10 +316,16 @@ export function createMannequin(design: Values, profile: Values, heightCm: numbe
     const expanded = sleeve.map(s => {
       const t = (s.y - cuffY) / (arm[arm.length - 1].y - cuffY);
       const style = design.sleeve_style;
-      const extra = style === 'Bell' ? .007 + (1 - t) ** 2 * .04 : style === 'Puff' || style === 'Gathered' ? .007 + Math.sin(t * Math.PI) * .022 : .007;
+      const extra = style === 'Flutter' || style === 'Cape' ? .008 + (1 - t) ** 1.3 * .085 : style === 'Bell' ? .007 + (1 - t) ** 2 * .04 : style === 'Puff' || style === 'Gathered' ? .007 + Math.sin(t * Math.PI) * .022 : .007;
       return { ...s, x: s.x + extra, z: s.z + extra };
     });
-    add(outfit, 'sleeve', surface(expanded, { radial: 48 }), fabric);
+    add(outfit, 'sleeve', surface(expanded, { radial: 64, deform(p, angle, y) {
+      if (design.sleeve_style !== 'Flutter' && design.sleeve_style !== 'Cape') return;
+      const edge = Math.max(0, 1 - (y - cuffY) / (shoulderY - cuffY));
+      p.y += Math.sin(angle * 7) * .013 * edge;
+      p.x += Math.cos(angle) * Math.sin(angle * 7) * .009 * edge;
+      p.z += Math.sin(angle) * Math.sin(angle * 7) * .009 * edge;
+    } }), fabric);
   }
   return root;
 }

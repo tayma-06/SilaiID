@@ -70,6 +70,8 @@ npm run setup:beauty-assets
 
 Copy `.env.example` to `.env` in the repository root or `backend/`. Process environment variables always win over file values. For local UI work without a model, set `VISION_PROVIDER=manual`; to use hosted AI, add one provider key.
 
+AppLink settings can stay in the ignored root `.env.applink.local` file. The backend loads its `APPLINK_*` values before `.env`; an explicit `ENV_FILE` and hosting/process variables take priority. The portal's `APPLINK_API_KEY` is accepted as `APPLINK_PASSWORD` when no password is supplied. Restart the backend after changing local settings. Render uses its saved environment variables and needs a deploy after updates.
+
 Terminal 1 - API:
 
 ```powershell

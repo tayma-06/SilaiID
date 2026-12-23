@@ -1,1 +1,110 @@
-{"dataset":"SilaiID-BD-Garments-v1","garment_type":["kurti","kameez","top","dress","saree","pants","other","unknown"],"silhouette":["straight","a_line","flared","unknown"],"neckline":["round","v_neck","square","boat","collar","other","not_visible"],"sleeve_length":["sleeveless","short","three_quarter","full","not_visible"],"sleeve_style":["straight","bell","puff","gathered","unknown"],"garment_length":["waist","hip","knee","below_knee","unknown"],"pattern":["solid","floral","geometric","striped","checkered","polka_dot","paisley","color_blocked","abstract","other","unknown"],"decoration":["embroidery","lace","print","plain","other","unknown"],"visibility":["visible","partially_visible","not_visible"]}
+{
+  "dataset": "SilaiID-BD-Garments-v1",
+  "garment_type": [
+    "kurti",
+    "kameez",
+    "top",
+    "dress",
+    "saree",
+    "pants",
+    "other",
+    "unknown"
+  ],
+  "silhouette": [
+    "straight",
+    "a_line",
+    "flared",
+    "unknown"
+  ],
+  "neckline": [
+    "round",
+    "v_neck",
+    "square",
+    "boat",
+    "collar",
+    "other",
+    "not_visible"
+  ],
+  "sleeve_length": [
+    "sleeveless",
+    "short",
+    "three_quarter",
+    "full",
+    "not_visible"
+  ],
+  "sleeve_style": [
+    "straight",
+    "bell",
+    "puff",
+    "gathered",
+    "flutter",
+    "cape",
+    "unknown"
+  ],
+  "garment_length": [
+    "mini",
+    "knee",
+    "midi",
+    "maxi",
+    "floor",
+    "unknown"
+  ],
+  "pattern": [
+    "solid",
+    "floral",
+    "geometric",
+    "striped",
+    "checkered",
+    "polka_dot",
+    "paisley",
+    "color_blocked",
+    "abstract",
+    "other",
+    "unknown",
+    "botanical"
+  ],
+  "decoration": [
+    "embroidery",
+    "lace",
+    "print",
+    "plain",
+    "other",
+    "unknown"
+  ],
+  "visibility": [
+    "visible",
+    "partially_visible",
+    "not_visible"
+  ],
+  "waist": [
+    "empire",
+    "natural",
+    "dropped",
+    "none",
+    "unknown"
+  ],
+  "skirt": [
+    "straight",
+    "a_line",
+    "gathered",
+    "pleated",
+    "tiered",
+    "wrap",
+    "unknown"
+  ],
+  "hem": [
+    "plain",
+    "ruffle",
+    "high_low",
+    "asymmetric",
+    "unknown"
+  ],
+  "print_layout": [
+    "all_over",
+    "placement",
+    "border",
+    "patchwork",
+    "color_block",
+    "unknown"
+  ]
+}

@@ -188,8 +188,8 @@ test('applying estimates preserves manual values, records metadata, resets appro
 
   // Saving requires re-approval after the estimates changed the numbers.
   fireEvent.click(screen.getByLabelText(/I have checked these measurements and approve saving them/));
-  fireEvent.click(screen.getByRole('button', { name: /Save measurement version/ }));
-  await screen.findByText('A new measurement version has been saved.', {}, { timeout: 5000 });
+  fireEvent.click(screen.getByRole('button', { name: /Save my measurements/ }));
+  await screen.findByText('Your current measurements have been updated.', {}, { timeout: 5000 });
 
   expect(posted.photo_estimates.sort()).toEqual(['bust', 'hip', 'length', 'shoulder', 'waist']);
   expect(posted.shoulder).toBe(40);
@@ -197,13 +197,12 @@ test('applying estimates preserves manual values, records metadata, resets appro
   expect(posted.approved).toBe(true);
   expect(Number(posted.bust)).toBeCloseTo(96.88, 1);
 
-  // Retrieve: the history entry reloads the saved (still cm) values.
-  fireEvent.click(screen.getByRole('button', { name: 'Use values' }));
+  // The current measurement set is used directly; no history/version picker.
+  expect(screen.queryByText('Measurement history')).toBeNull();
+  expect(screen.queryByLabelText('Avatar measurement version')).toBeNull();
+  expect(screen.getByLabelText('Automatic size estimate').textContent).toContain('Approx.');
   expect((screen.getByRole('spinbutton', { name: /^shoulder/i }) as HTMLInputElement).value).toBe('40');
 
-  // Fitting room reuse: the saved version is selectable as an avatar snapshot.
-  const avatarSelect = screen.getByLabelText('Avatar measurement version');
-  expect(within(avatarSelect).getByRole('option', { name: /My SilaiID · v1/ })).toBeTruthy();
 });
 
 test('applying estimates converts centimetres into the active profile unit', async () => {

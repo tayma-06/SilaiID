@@ -19,6 +19,7 @@ from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from sqlmodel import SQLModel, Session, create_engine, select, Field as SQLField
+from .garment_details import GarmentDetails
 from .vision import get_vision_provider
 from .applink import get_sms_provider
 from .vision_api import install_vision_routes
@@ -230,13 +231,15 @@ class Design(BaseModel):
     garment: Literal['Kameez', 'Kurti', 'Dress', 'Top', 'Other'] = 'Kameez'
     neckline: Literal['Round', 'V-neck', 'Square', 'Boat', 'Collar'] = 'Round'
     sleeves: Literal['Full', 'Three-quarter', 'Short', 'Sleeveless'] = 'Three-quarter'
-    sleeve_style: Literal['Straight', 'Bell', 'Puff', 'Gathered', 'Other', 'Unknown', 'Not visible'] = 'Unknown'
+    sleeve_style: Literal['Straight', 'Bell', 'Puff', 'Gathered', 'Flutter', 'Cape', 'Other', 'Unknown', 'Not visible'] = 'Unknown'
     decoration: list[Literal['embroidery','lace','print','plain','other','unknown','not_visible']] = Field(default_factory=list, max_length=7)
     silhouette: Literal['Straight', 'A-line', 'Flared'] = 'A-line'
     color: str = Field(default='#a6b7a5', pattern=r'^#[0-9a-fA-F]{6}$')
     accent_color: str | None = Field(default=None, pattern=r'^#[0-9a-fA-F]{6}$')
+    details: GarmentDetails = Field(default_factory=GarmentDetails)
+    print_colors: list[Annotated[str, Field(pattern=r'^#[0-9a-fA-F]{6}$')]] = Field(default_factory=list, max_length=5)
     fabric: str = Field(default='To confirm', max_length=100)
-    pattern: Literal['Plain', 'Floral', 'Geometric', 'Striped', 'Embroidery'] = 'Embroidery'
+    pattern: Literal['Plain', 'Floral', 'Botanical', 'Geometric', 'Striped', 'Embroidery', 'Paisley', 'Checkered', 'Polka dot', 'Color blocked', 'Abstract', 'Other'] = 'Embroidery'
     notes: str = Field(default='', max_length=2000)
     inspiration_id: str | None = None
     analysis_review_id: str | None = None
