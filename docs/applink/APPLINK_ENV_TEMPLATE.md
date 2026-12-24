@@ -82,7 +82,7 @@ The Render hostname is confirmed as https://silaiid-api.onrender.com. The Vercel
 | SMS sender | Operator-assigned sender alias/default; not yet supplied |
 | MO keyword / shortcode | Operator-assigned keyword and receiving route; not yet supplied |
 | USSD code | Operator-assigned dial string; not yet supplied |
-| Allowed Host Addresses | Exact Render service egress ranges from Connect → Outbound; not AppLink destination IPs or frontend IPs |
+| Allowed Host Addresses | Exact Render service egress ranges from Connect → Outbound; not AppLink destination IPs or frontend IPs. Observed for this service: 74.220.52.0/24, 74.220.60.0/24 |
 | Test recipients / payers | Consenting operator-approved numbers, mirrored in local allowlists |
 | Pricing / tariff / charged party | Not supplied. Do not use example prices or enable charging |
 | Quota | Operator-approved small test quota; not yet supplied |

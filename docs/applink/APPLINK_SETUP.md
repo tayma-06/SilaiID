@@ -12,6 +12,8 @@ For a one-off local demo, ask support whether they will provision your current p
 
 For a stable installation, choose a backend host with supported outbound addresses, then provision those addresses. Render, for example, documents shared regional egress ranges; if AppLink cannot allowlist the range, an exclusive static egress arrangement is needed. Do not buy hosting before confirming their accepted IP format and budget. [Render egress documentation](https://render.com/docs/outbound-ip-addresses).
 
+Observed for this Render service (via Render's outbound-IP discovery): the egress ranges `74.220.52.0/24` and `74.220.60.0/24`. A single address such as `74.220.52.0` does not cover the full range; submit the CIDRs in the portal's Allowed Host Address(es). These ranges still require AppLink's approval. The callback source IPs remain unconfirmed and must come from AppLink, not from Render egress.
+
 A Cloudflare Quick Tunnel provides a temporary public URL without a purchased domain, but does not make your laptop's outbound IP static. Its URL changes between sessions and it is for development. It is not an approved production/provisioning solution by itself. No tunnel was opened. [Cloudflare documentation](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
 
 ## What to prepare in the portal
@@ -23,7 +25,7 @@ The [API-app provisioning guide](https://dev.applink.com.bd/docs/provisioning) s
 | Portal item | silaiD preparation |
 |---|---|
 | Application name/description | Use the draft below; availability/approval is not assumed |
-| Allowed Host Address(es) | Actual backend public egress IP(s), approved by AppLink |
+| Allowed Host Address(es) | Actual backend public egress IP(s), approved by AppLink. For this Render service the observed ranges are 74.220.52.0/24 and 74.220.60.0/24 |
 | Whitelisted numbers | Consenting test numbers permitted by AppLink; also configure our local recipient allowlist |
 | API selection | SMS only for this milestone; do not select Subscription, CaaS or USSD unnecessarily |
 | Mobile Terminated SMS | Outbound SMS capability; request approval |
