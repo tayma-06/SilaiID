@@ -73,7 +73,8 @@ test('mobile navigation opens, closes and navigates without horizontal overflow'
 
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await expect(close).toBeVisible();
-  await close.click();
+  // Click the backdrop outside the sidebar (the sidebar covers its center).
+  await close.click({ position: { x: 350, y: 400 } });
   await expect(close).toHaveCount(0);
   await expect(page.locator('.sidebar.show')).toHaveCount(0);
 
